@@ -23,6 +23,8 @@
   .tool { font-weight: 700; } .tool span { font-size: 22px; display: block; }
   footer { text-align: center; color: var(--v-mute); font-size: 12px; margin-top: 24px; }
   @media (max-width: 700px) { .hero { grid-template-columns: 1fr; } h1 { font-size: 21px; } }
+  .tw{overflow-x:auto} table{width:100%;border-collapse:collapse;white-space:nowrap} th,td{padding:8px;border-bottom:1px solid var(--v-line);text-align:end} th:first-child,td:first-child{text-align:start}
+  details{border-bottom:1px solid var(--v-line);padding:8px 0} summary{cursor:pointer;font-weight:700}
 </style>
 </head>
 <body>
@@ -35,6 +37,12 @@
   <div class="grid" id="market"></div>
   <h2 data-i18n="allTools"></h2>
   <div class="grid" id="tools"></div>
+  <h2 data-i18n="flips"></h2>
+  <div class="box tw"><table><thead><tr><th>Item</th><th>Buy City</th><th>Buy</th><th>BM Sell</th><th>Net</th><th>Margin</th></tr></thead><tbody id="flips"></tbody></table><p><a class="vbtn" href="black-market.html">🏴 Black Market Flipper →</a></p></div>
+  <h2 data-i18n="founders"></h2>
+  <div class="grid" id="founders"></div>
+  <h2>FAQ</h2>
+  <div class="box"><details><summary>Are the calculators free?</summary><p>Yes. Every calculator here is 100% free with no account. The site is supported by ads, and the optional VIP code only removes them.</p></details><details><summary>Where do the prices come from?</summary><p>From the Albion Online Data Project. Players run its data client, which uploads the market prices they browse.</p></details><details><summary>Why is a price missing or old?</summary><p>Nobody with the data client has opened that item in that city recently. Check in game before trading.</p></details><details><summary>Which servers are supported?</summary><p>Europe, Americas and Asia. Choose your server in the top bar.</p></details><details><summary>Is a flip’s profit guaranteed?</summary><p>No. Prices move, orders get filled, and you can lose cargo on the road to Caerleon.</p></details><details><summary>Is this an official Albion Online site?</summary><p>No. It is a fan-made tool and is not affiliated with Sandbox Interactive.</p></details></div>
   <footer>Made by Harb11 · Market data: Albion Online Data Project · Fan-made, not affiliated with Sandbox Interactive</footer>
 </main>
 <script src="layout.js"></script>
@@ -72,7 +80,38 @@ function sync() {
 document.addEventListener('vault:gold', e => drawGold(e.detail));
 document.addEventListener('vault:server', sync);
 document.addEventListener('vault:lang', () => { drawMarket(); drawTools(); drawGold(Vault.gold); });
-drawTools(); sync();
+Object.assign(Vault.STR, {
+  flips: ['🔥 Top Market Flips','🔥 أفضل صفقات السوق','🔥 Лучшие перепродажи','🔥 Top-Flips','🔥 Meilleurs flips','🔥 Mejores reventas','🔥 Melhores revendas'],
+  founders: ['🏆 Vault Founders & Guild Sponsors','🏆 المؤسسون ورعاة النقابات','🏆 Основатели и спонсоры','🏆 Gründer & Gildensponsoren','🏆 Fondateurs et guildes partenaires','🏆 Fundadores y gremios patrocinadores','🏆 Fundadores e guildas patrocinadoras']
+});
+const FLIPS = [['T4_BAG','T4 Bag'],['T4_MAIN_SWORD','T4 Broadsword'],['T5_2H_BOW','T5 Bow'],['T4_HEAD_PLATE_SET1','T4 Soldier Helmet'],['T5_ARMOR_LEATHER_SET1','T5 Mercenary Jacket'],['T6_SHOES_CLOTH_SET1','T6 Scholar Sandals']];
+const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+let flipRows = null, flipSeq = 0, config = {};
+function drawFlips() {
+  const list = FLIPS.map(([id, name]) => {
+    const mine = (flipRows || []).filter(r => r.item_id === id);
+    const buy = mine.filter(r => r.city !== 'Black Market' && r.sell_price_min > 0).sort((a, b) => a.sell_price_min - b.sell_price_min)[0];
+    const sell = mine.find(r => r.city === 'Black Market')?.buy_price_max || 0;
+    const net = buy && sell ? sell * .935 - buy.sell_price_min : null;
+    return { id, name, buy, sell, net };
+  }).sort((a, b) => (b.net ?? -1e12) - (a.net ?? -1e12));
+  $('flips').innerHTML = list.map(r => `<tr><td>${r.name}</td><td>${r.buy ? r.buy.city : Vault.t(flipRows ? 'noData' : 'loading')}</td><td>${r.buy ? num(r.buy.sell_price_min) : '—'}</td><td>${r.sell ? num(r.sell) : '—'}</td><td class="${r.net >= 0 ? 'up' : 'down'}">${r.net === null ? '—' : num(Math.round(r.net))}</td><td>${r.net === null ? '—' : (r.net / r.buy.sell_price_min * 100).toFixed(1) + '%'}</td></tr>`).join('');
+}
+function syncFlips() {
+  const mine = ++flipSeq; flipRows = null; drawFlips();
+  const cities = ['Bridgewatch','Fort Sterling','Lymhurst','Martlock','Thetford','Black Market'].map(encodeURIComponent).join(',');
+  Vault.api(`prices/${FLIPS.map(f => f[0]).join(',')}.json?locations=${cities}&qualities=1`).then(r => { if (mine === flipSeq) { flipRows = r; drawFlips(); } }).catch(() => { if (mine === flipSeq) { flipRows = []; drawFlips(); } });
+}
+// founders: add "founders": ["Name", …] to config.json; the sponsor comes from the admin panel
+function drawFounders() {
+  const names = (config.founders || []).map(n => `<div class="box">🏅 <b>${esc(n)}</b></div>`);
+  if (config.sponsor?.enabled) names.push(`<div class="box">🛡️ <b>${esc(config.sponsor.text)}</b></div>`);
+  $('founders').innerHTML = names.join('') + `<a class="box" href="${config.discord || 'https://discord.gg/ZxCbXaX9CJ'}" target="_blank" rel="noopener">✨ <b>Your guild here</b><br><small>Ask on Discord</small></a>`;
+}
+fetch('config.json', { cache: 'no-store' }).then(r => r.json()).then(c => { config = c; drawFounders(); }).catch(() => {});
+document.addEventListener('vault:server', syncFlips);
+document.addEventListener('vault:lang', drawFlips);
+drawFounders(); drawTools(); sync(); syncFlips(); Vault.apply();
 </script>
 </body>
 </html>

@@ -24,45 +24,39 @@
   .mark { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--v-line); margin-top: 12px; padding-top: 8px; font-size: 11px; color: var(--v-mute); }
   .note { font-size: 12px; color: var(--v-mute); }
   @media (max-width: 700px) { .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.bc{background:var(--v-box);border:1px solid var(--v-line);border-radius:10px;padding:8px;cursor:pointer;color:inherit;font:inherit;text-align:start}.bc:hover{border-color:var(--v-gold)}.bc img{width:38px;height:38px}
+  .trees button{padding:3px;cursor:pointer}.trees img{width:34px;height:34px;display:block}.sp{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0;align-items:center}.sp span{display:flex;flex-direction:column;align-items:center;font-size:10px;max-width:74px;text-align:center}.sp img{width:42px;height:42px;border-radius:50%}
+  #maker select{width:100%}
 </style>
 </head>
 <body>
 <main id="page">
-  <div class="bar"><button class="vbtn" id="mSolo" data-i18n="tabSolo"></button><button class="vbtn" id="mTeam" data-i18n="tabTeam"></button></div>
-  <div class="bar">
-    <select id="build" aria-label="Build"></select>
-    <label><span data-i18n="tierLbl"></span> <select id="tier"><option>6.1</option><option>7.0</option><option>8.0</option><option>8.1</option><option>8.2</option></select></label>
-    <label><span data-i18n="cityLbl"></span> <select id="city"><option>Caerleon</option><option>Bridgewatch</option><option>Fort Sterling</option><option>Lymhurst</option><option selected>Martlock</option><option>Thetford</option><option>Brecilien</option></select></label>
+  <div class="bar"><button class="vbtn" data-tab="browse">📚 <span data-i18n="tabBrowse"></span></button><button class="vbtn" data-tab="make">🛠️ <span data-i18n="tabMake"></span></button><button class="vbtn" data-tab="team">👥 <span data-i18n="tabTeam"></span></button></div>
+  <div id="browse"><div class="bar trees" id="trees"></div><div class="bar"><select id="content" aria-label="Content"></select><input id="find" class="vbtn" type="search" placeholder="🔍" aria-label="Search builds"></div><div class="grid" id="grid"></div></div>
+  <div id="detail">
+    <div class="bar"><select id="team" aria-label="Composition"></select><label><span data-i18n="tierLbl"></span> <select id="tier"><option>6.1</option><option>7.0</option><option>8.0</option><option>8.1</option><option>8.2</option></select></label>
+      <label><span data-i18n="cityLbl"></span> <select id="city"><option>Caerleon</option><option>Bridgewatch</option><option>Fort Sterling</option><option>Lymhurst</option><option selected>Martlock</option><option>Thetford</option><option>Brecilien</option></select></label></div>
+    <div id="maker" class="grid"></div>
+    <div class="bar" style="margin-top:8px"><button class="vbtn" id="copy">🔗 <span data-i18n="copyLink"></span></button><button class="vbtn" id="png">🖼️ <span data-i18n="savePng"></span></button><span class="note" id="status" role="status"></span></div>
+    <div id="card" dir="ltr"></div>
   </div>
-  <div class="bar"><button class="vbtn" id="copy">🔗 <span data-i18n="copyLink"></span></button><button class="vbtn" id="png">🖼️ <span data-i18n="savePng"></span></button><span class="note" id="status" role="status"></span></div>
-  <div id="card" dir="ltr"></div>
-  <p class="note">Curated picks informed by community guides (December 2026), not win-rate statistics. Balance patches change the meta, so test a build in cheap tiers first. Counters are starting points, not guarantees.</p>
+  <p class="note">Curated starting builds, not win-rate statistics. Spells load from OpenAlbion. Balance patches change the meta, so test in cheap tiers first.</p>
 </main>
 <script src="layout.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 Object.assign(Vault.STR, {
-  tabSolo: ['Solo & 1v1 + Counters','فردي و1 ضد 1 والمضادات','Соло и 1v1 + контры','Solo & 1v1 + Konter','Solo et 1c1 + contres','Solo y 1v1 + counters','Solo e 1v1 + counters'],
+  tabBrowse: ['Browse Builds','تصفح البناءات','Сборки','Builds ansehen','Parcourir les builds','Explorar builds','Ver builds'],
+  tabMake: ['Create Your Build','اصنع بناءك','Создать сборку','Eigenes Build','Créer un build','Crea tu build','Crie sua build'],
   tabTeam: ['Party & Raid Comps','تشكيلات الفرق والغارات','Составы групп и рейдов','Gruppen & Raids','Groupes et raids','Grupos y raids','Grupos e raids'],
-  tierLbl: ['Tier','المستوى','Тир','Stufe','Niveau','Nivel','Nível'],
-  cityLbl: ['Buy City','مدينة الشراء','Город покупки','Kaufstadt','Ville d’achat','Ciudad de compra','Cidade de compra'],
-  copyLink: ['Copy Build Link','نسخ رابط البناء','Копировать ссылку','Link kopieren','Copier le lien','Copiar enlace','Copiar link'],
-  savePng: ['Save as Image (PNG)','حفظ كصورة (PNG)','Сохранить PNG','Als PNG speichern','Enregistrer en PNG','Guardar como PNG','Salvar como PNG']
+  tierLbl: ['Tier','المستوى','Тир','Stufe','Niveau','Nivel','Nível'], cityLbl: ['Buy City','مدينة الشراء','Город покупки','Kaufstadt','Ville d’achat','Ciudad de compra','Cidade de compra'],
+  copyLink: ['Copy Build Link','نسخ رابط البناء','Копировать ссылку','Link kopieren','Copier le lien','Copiar enlace','Copiar link'], savePng: ['Save as Image (PNG)','حفظ كصورة (PNG)','Сохранить PNG','Als PNG speichern','Enregistrer en PNG','Guardar como PNG','Salvar como PNG']
 });
 const NAMES = {};
 'MAIN_HOLYSTAFF:Holy Staff;MAIN_RAPIER_MORGANA:Bloodletter;2H_DUALSWORD:Dual Swords;MAIN_FROSTSTAFF_AVALON:Chillhowl;MAIN_AXE:Battleaxe;2H_BOW_KEEPER:Bow of Badon;2H_MACE:Heavy Mace;MAIN_MACE_HELL:Incubus Mace;2H_HOLYSTAFF:Great Holy Staff;MAIN_HOLYSTAFF_AVALON:Hallowfall;2H_WILDSTAFF:Wild Staff;2H_ARCANESTAFF:Great Arcane Staff;2H_AXE_AVALON:Realmbreaker;2H_HARPOON_HELL:Spirithunter;2H_INFERNOSTAFF_MORGANA:Blazing Staff;2H_ICECRYSTAL_UNDEAD:Permafrost Prism;2H_WARBOW:Warbow;2H_RAM_KEEPER:Grovekeeper;2H_ENIGMATICORB_MORGANA:Malevolent Locus;2H_DUALAXE_KEEPER:Bear Paws;2H_DUALSICKLE_UNDEAD:Deathgivers;MAIN_DAGGER_HELL:Demonfang;2H_CLAYMORE:Claymore;MAIN_SPEAR:Spear;OFF_HORN_KEEPER:Mistcaller;OFF_TORCH:Torch;OFF_DEMONSKULL_HELL:Muisak;OFF_SHIELD:Shield;CAPE:Cape;CAPEITEM_FW_THETFORD:Thetford Cape;CAPEITEM_FW_MARTLOCK:Martlock Cape;CAPEITEM_FW_LYMHURST:Lymhurst Cape;ARMOR_LEATHER_MORGANA:Stalker Jacket;ARMOR_LEATHER_ROYAL:Royal Jacket;T7_MEAL_OMELETTE:Pork Omelette;T8_MEAL_STEW:Beef Stew;T7_MEAL_PIE:Pork Pie;T6_POTION_HEAL:Healing Potion;T6_POTION_ENERGY:Energy Potion;T7_POTION_STONESKIN:Resistance Potion'.split(';').forEach(x => { const [k, v] = x.split(':'); NAMES[k] = v; });
 [['PLATE',['Soldier','Knight','Guardian'],['Helmet','Armor','Boots']],['LEATHER',['Mercenary','Hunter','Assassin'],['Hood','Jacket','Shoes']],['CLOTH',['Scholar','Cleric','Mage'],['Cowl','Robe','Sandals']]].forEach(([k, sets, words]) => ['HEAD','ARMOR','SHOES'].forEach((s, i) => sets.forEach((n, v) => NAMES[`${s}_${k}_SET${v + 1}`] = `${n} ${words[i]}`)));
 // loadout order: weapon | off-hand | head | chest | shoes | cape | food | potion   (empty = two-handed)
 const L = (w, o, h, a, s, cape = 'CAPE', food = 'T8_MEAL_STEW', pot = 'T6_POTION_HEAL') => [w, o, h, a, s, cape, food, pot];
-const SOLO = [
-  { id: 'holy', name: '1H Holy Sustain', role: 'Sustain', diff: 'Easy', gear: L('MAIN_HOLYSTAFF','OFF_HORN_KEEPER','HEAD_PLATE_SET2','ARMOR_CLOTH_SET3','SHOES_LEATHER_SET1','CAPE','T7_MEAL_OMELETTE','T6_POTION_ENERGY'), counter: ['2H_DUALSICKLE_UNDEAD','MAIN_DAGGER_HELL','ARMOR_LEATHER_SET2'], tips: ['Save burst for after its heal is on cooldown.','Do not let the fight drag on; long fights favour the sustain build.','Pressure its energy and interrupt casts when you can.'] },
-  { id: 'blood', name: 'Bloodletter Brawler', role: 'Melee DPS', diff: 'Medium', gear: L('MAIN_RAPIER_MORGANA','OFF_TORCH','HEAD_LEATHER_SET1','ARMOR_LEATHER_MORGANA','SHOES_LEATHER_SET3'), counter: ['2H_CLAYMORE','ARMOR_PLATE_SET2','HEAD_PLATE_SET2'], tips: ['Keep your health high: its finisher punishes low targets.','Hold a defensive ability for the dash.','Trade early while you are healthy, then disengage.'] },
-  { id: 'dual', name: 'Dual Swords Starter', role: 'Bruiser', diff: 'Easy', gear: L('2H_DUALSWORD','','HEAD_LEATHER_SET2','ARMOR_LEATHER_SET1','SHOES_PLATE_SET1','CAPEITEM_FW_THETFORD'), counter: ['MAIN_FROSTSTAFF_AVALON','ARMOR_PLATE_SET2','SHOES_CLOTH_SET1'], tips: ['Kite while its stacks are low.','Step out of the spin instead of trading into it.','Force it to use mobility first, then re-engage.'] },
-  { id: 'chill', name: 'Chillhowl Kiter', role: 'Ranged control', diff: 'Hard', gear: L('MAIN_FROSTSTAFF_AVALON','OFF_TORCH','HEAD_CLOTH_SET1','ARMOR_LEATHER_SET1','SHOES_CLOTH_SET1','CAPE','T7_MEAL_OMELETTE'), counter: ['MAIN_SPEAR','2H_DUALAXE_KEEPER','SHOES_PLATE_SET1'], tips: ['Keep a gap closer ready for when it backs off.','Fight near obstacles to break line of sight.','Use crowd-control removal on the slows, not at the start.'] },
-  { id: 'axe', name: 'Battleaxe Mist', role: 'Melee DPS', diff: 'Easy', gear: L('MAIN_AXE','OFF_DEMONSKULL_HELL','HEAD_PLATE_SET1','ARMOR_LEATHER_SET1','SHOES_LEATHER_SET1'), counter: ['2H_BOW_KEEPER','ARMOR_PLATE_SET2','SHOES_CLOTH_SET1'], tips: ['Stay at range while its bleed is ready.','Block or cleanse before the heavy hit lands.','Punish it after it commits its dash.'] },
-  { id: 'badon', name: 'Bow of Badon', role: 'Ranged DPS', diff: 'Medium', gear: L('2H_BOW_KEEPER','','HEAD_CLOTH_SET3','ARMOR_LEATHER_ROYAL','SHOES_PLATE_SET1','CAPEITEM_FW_LYMHURST','T7_MEAL_OMELETTE'), counter: ['2H_DUALSICKLE_UNDEAD','2H_DUALAXE_KEEPER','ARMOR_PLATE_SET2'], tips: ['Close the distance quickly and stay on it.','Move sideways to dodge its aimed shots.','Keep armor or a purge for its burst window.'] }
-];
-// team roles: [role, how many, loadout]
 const TEAMS = [
   { id: 'static', name: 'Group Dungeon / Static (5)', role: 'PvE', diff: 'Easy', roles: [
     ['Main Tank', 1, L('2H_MACE','','HEAD_PLATE_SET2','ARMOR_PLATE_SET2','SHOES_PLATE_SET1','CAPEITEM_FW_MARTLOCK','T7_MEAL_PIE','T7_POTION_STONESKIN')],
@@ -85,75 +79,137 @@ const TEAMS = [
     ['Ranged DPS', 1, L('2H_ICECRYSTAL_UNDEAD','','HEAD_CLOTH_SET3','ARMOR_CLOTH_SET1','SHOES_CLOTH_SET1','CAPEITEM_FW_THETFORD','T7_MEAL_OMELETTE')],
     ['Melee DPS', 1, L('2H_DUALAXE_KEEPER','','HEAD_LEATHER_SET2','ARMOR_LEATHER_SET1','SHOES_LEATHER_SET1')]] }
 ];
-const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
-let mode = 'solo', prices = null, seq = 0;
-const SLOTS = ['Weapon','Off-hand','Head','Chest','Shoes','Cape','Food','Potion'];
-const list = () => mode === 'solo' ? SOLO : TEAMS;
-const cur = () => list().find(b => b.id === $('build').value) || list()[0];
-// food and potions have their own tier; all gear follows the master selector
-const fixed = base => /^T\d_/.test(base);
-function full(base) { if (fixed(base)) return base; const [t, e] = $('tier').value.split('.'); return `T${t}_${base}${+e ? '@' + e : ''}`; }
-const img = (id, cls = '') => `<img class="${cls}" src="https://render.albiononline.com/v1/item/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
-const price = base => prices?.[full(base)];
-const cost = gear => gear.filter(Boolean).reduce((a, b) => a + (price(b)?.p || 0), 0);
-const missing = gear => gear.filter(b => b && !price(b)).length;
-function slots(gear) {
-  return `<div class="slots">${gear.map((base, i) => {
-    if (!base) return `<div class="slot"><br>${SLOTS[i]}<br>(two-handed)</div>`;
-    const p = price(base);
-    return `<div class="slot">${img(full(base))}<br>${NAMES[base] || base}<b>${p ? num(p.p) + (p.old ? ' ⚠️' : '') : prices ? '—' : '…'}</b></div>`;
-  }).join('')}</div>`;
-}
-function draw() {
-  const b = cur(), roles = mode === 'solo' ? [['Loadout', 1, b.gear]] : b.roles;
-  const total = roles.reduce((a, [, n, g]) => a + n * cost(g), 0), miss = roles.reduce((a, [, n, g]) => a + n * missing(g), 0);
-  $('card').innerHTML = `<div class="top"><img src="data:image/svg+xml,${encodeURIComponent(Vault.logo(64))}" alt=""><h1>${b.name}</h1><span class="tag">${b.role}</span><span class="tag">${b.diff}</span>
-    <div class="total">${mode === 'solo' ? 'Build' : 'Total party'} cost · T${$('tier').value} · ${$('city').value}<b>${prices ? num(total) : '…'} Silver</b>${prices && miss ? `<small>excludes ${miss} item(s) with no price</small>` : ''}</div></div>`
-    + roles.map(([name, n, gear]) => `<div class="role"><h3><span>${name}${n > 1 ? ' ×' + n : ''}</span><span>${prices ? num(cost(gear)) : '…'} each</span></h3>${slots(gear)}</div>`).join('')
-    + (mode === 'solo' ? `<div class="counter"><h2>How to Counter</h2><div>${b.counter.map(c => `<span>${img(full(c))}${NAMES[c] || c}</span>`).join('')}</div><ul>${b.tips.map(t => `<li>${t}</li>`).join('')}</ul></div>` : '')
-    + `<div class="mark"><span>Albion Silver Vault</span><span>harb0237-gif.github.io/albion-calculator</span></div>`;
-}
-const query = () => `?mode=${mode}&id=${cur().id}&tier=${$('tier').value}&city=${encodeURIComponent($('city').value)}`;
-function load() {
-  const mine = ++seq; prices = null; $('status').textContent = '';
-  history.replaceState(null, '', query()); draw();
-  const gear = mode === 'solo' ? cur().gear : cur().roles.flatMap(r => r[2]);
-  const ids = [...new Set(gear.filter(Boolean).map(full))];
-  Vault.api(`prices/${ids.join(',')}.json?locations=${encodeURIComponent($('city').value)}&qualities=1`).then(rows => {
-    if (mine !== seq) return;
-    prices = {};
-    rows.forEach(r => { if (r.sell_price_min > 0) prices[r.item_id] = { p: r.sell_price_min, old: Date.now() - Date.parse(r.sell_price_min_date + 'Z') > 1728e5 }; });
-    draw(); $('status').textContent = '⚠️ = price older than 48 hours';
-  }).catch(() => { if (mine === seq) { prices = {}; draw(); $('status').textContent = 'Price sync failed. Change the city or reload to retry.'; } });
-}
-function setMode(m, id) {
-  mode = m === 'team' ? 'team' : 'solo';
-  $('mSolo').classList.toggle('on', mode === 'solo'); $('mTeam').classList.toggle('on', mode === 'team');
-  $('build').innerHTML = list().map(b => `<option value="${b.id}">${b.name}</option>`).join('');
-  $('build').value = list().some(b => b.id === id) ? id : list()[0].id;
-  load();
-}
-$('mSolo').onclick = () => setMode('solo'); $('mTeam').onclick = () => setMode('team');
-$('build').onchange = $('tier').onchange = $('city').onchange = load;
-document.addEventListener('vault:server', load);
-$('copy').onclick = () => {
-  const url = location.origin + location.pathname + query() + `&server=${Vault.server}`;
-  navigator.clipboard.writeText(url).then(() => $('status').textContent = '✅ Link copied', () => prompt('Copy this link:', url));
+// weapon trees: name, then "ID:Name" pairs (the first is the filter icon)
+const TREES = [['Swords','MAIN_SWORD:Broadsword,2H_DUALSWORD:Dual Swords'],['Axes','MAIN_AXE:Battleaxe,2H_DUALAXE_KEEPER:Bear Paws'],['Bows','2H_BOW:Bow,2H_BOW_KEEPER:Bow of Badon'],['Crossbows','2H_CROSSBOW:Crossbow,MAIN_1HCROSSBOW:Light Crossbow'],['Fire','MAIN_FIRESTAFF:Fire Staff,2H_INFERNOSTAFF:Infernal Staff'],['Frost','MAIN_FROSTSTAFF:Frost Staff,MAIN_FROSTSTAFF_AVALON:Chillhowl'],['Arcane','MAIN_ARCANESTAFF:Arcane Staff,2H_ENIGMATICORB_MORGANA:Malevolent Locus'],['Holy','MAIN_HOLYSTAFF:Holy Staff,MAIN_HOLYSTAFF_AVALON:Hallowfall'],['Nature','MAIN_NATURESTAFF:Nature Staff,2H_WILDSTAFF:Wild Staff'],['Spears','MAIN_SPEAR:Spear,2H_GLAIVE:Glaive'],['Daggers','MAIN_RAPIER_MORGANA:Bloodletter,2H_DUALSICKLE_UNDEAD:Deathgivers'],['Quarterstaffs','2H_QUARTERSTAFF:Quarterstaff,2H_COMBATSTAFF_MORGANA:Black Monk Stave'],['Shapeshifters','2H_SHAPESHIFTER_SET1:Prowling Staff,2H_SHAPESHIFTER_SET2:Rootbound Staff'],['Maces','MAIN_MACE:Mace,2H_MACE:Heavy Mace'],['Hammers','MAIN_HAMMER:Hammer,2H_HAMMER:Great Hammer'],['War Gloves','2H_KNUCKLES_SET1:Brawler Gloves,2H_KNUCKLES_SET2:Battle Bracers'],['Cursed','MAIN_CURSEDSTAFF:Cursed Staff,2H_DEMONICSTAFF:Demonic Staff']];
+TREES.forEach(t => { t[1] = t[1].split(',').map(x => { const [id, n] = x.split(':'); NAMES[id] = n; return id; }); });
+const CONTENT = { all: 'All', mists: 'Mists Solo', corrupted: 'Corrupted Dungeon', fame: 'Fame Farm Solo', gank: 'Gank', crystal: 'Crystal Arena', zvz: 'ZvZ / Small Scale' };
+// play styles: gear (off, head, chest, shoes), swaps, counters, tips
+const STYLE = {
+  bruiser: ['Medium', ['OFF_TORCH','HEAD_LEATHER_SET1','ARMOR_LEATHER_SET1','SHOES_LEATHER_SET1'], ['ARMOR_PLATE_SET2','SHOES_PLATE_SET1','HEAD_PLATE_SET2'], ['ARMOR_PLATE_SET2','MAIN_FROSTSTAFF','SHOES_CLOTH_SET1'], ['Kite until its mobility is used.','Trade when its defensive is on cooldown.','Disengage rather than finish a losing fight.']],
+  ranged: ['Medium', ['OFF_TORCH','HEAD_CLOTH_SET1','ARMOR_LEATHER_SET1','SHOES_CLOTH_SET1'], ['ARMOR_CLOTH_SET1','SHOES_PLATE_SET1','HEAD_LEATHER_SET2'], ['2H_DUALAXE_KEEPER','ARMOR_PLATE_SET2','SHOES_PLATE_SET1'], ['Close the gap and stay on it.','Use obstacles to break line of sight.','Save a dash for when it backs off.']],
+  sustain: ['Easy', ['OFF_HORN_KEEPER','HEAD_PLATE_SET2','ARMOR_CLOTH_SET3','SHOES_LEATHER_SET1'], ['ARMOR_CLOTH_SET2','SHOES_PLATE_SET1','HEAD_PLATE_SET1'], ['2H_DUALSICKLE_UNDEAD','ARMOR_LEATHER_SET2','MAIN_DAGGER_HELL'], ['Burst it after its heal is used.','Avoid long, drawn-out fights.','Interrupt casts where you can.']],
+  tank: ['Easy', ['OFF_SHIELD','HEAD_PLATE_SET2','ARMOR_PLATE_SET1','SHOES_PLATE_SET1'], ['ARMOR_PLATE_SET2','SHOES_LEATHER_SET1','HEAD_PLATE_SET3'], ['MAIN_CURSEDSTAFF','2H_BOW','ARMOR_CLOTH_SET1'], ['Do not stack up for its engage.','Damage over time works well against it.','Focus its backline first.']]
 };
+// weapon tree, weapon index, content, style
+const BUILDS = '0 0 fame bruiser,0 1 mists bruiser,1 0 mists bruiser,1 1 gank bruiser,2 0 fame ranged,2 1 corrupted ranged,3 0 zvz ranged,3 1 mists ranged,4 0 fame ranged,4 1 zvz ranged,5 0 fame ranged,5 1 corrupted ranged,6 0 crystal sustain,6 1 zvz sustain,7 0 corrupted sustain,7 1 zvz sustain,8 0 fame sustain,8 1 crystal sustain,9 0 gank bruiser,9 1 crystal bruiser,10 0 corrupted bruiser,10 1 gank bruiser,11 0 mists bruiser,11 1 crystal bruiser,12 0 fame bruiser,12 1 zvz bruiser,13 0 crystal tank,13 1 zvz tank,14 0 gank tank,14 1 zvz tank,15 0 mists bruiser,15 1 corrupted bruiser,16 0 mists ranged,16 1 zvz ranged'.split(',').map((x, i) => {
+  const [t, w, content, style] = x.split(' '), weapon = TREES[+t][1][+w], [diff, gear, swaps, counter, tips] = STYLE[style];
+  const two = weapon.startsWith('2H');
+  return { id: 'b' + i, tree: +t, content, name: `${NAMES[weapon]} ${style}`, role: CONTENT[content], diff, gear: L(weapon, two ? '' : gear[0], gear[1], gear[2], gear[3]), swaps, counter, tips };
+});
+const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US'), esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const SLOTS = ['Weapon','Off-hand','Head','Chest','Shoes','Cape','Food','Potion','Bag','Mount'];
+let tab = 'browse', build = null, tree = null, prices = null, seq = 0;
+const custom = ['MAIN_SWORD','OFF_TORCH','HEAD_LEATHER_SET1','ARMOR_LEATHER_SET1','SHOES_LEATHER_SET1','CAPE','T8_MEAL_STEW','T6_POTION_HEAL','BAG','T5_MOUNT_ARMORED_HORSE'], spells = ['','','',''];
+const fixed = b => /^T\d_/.test(b);
+function full(b) { if (fixed(b)) return b; const [t, e] = $('tier').value.split('.'); return `T${t}_${b}${+e ? '@' + e : ''}`; }
+const icon = (id, cls = '') => `<img class="${cls}" src="https://render.albiononline.com/v1/item/${id}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
+const spellIcon = n => `<img src="https://render.albiononline.com/v1/spell/${encodeURIComponent(n)}.png" alt="" onerror="this.style.visibility='hidden'">`;
+
+// real spell lists from the OpenAlbion database (direct, then through a proxy)
+const oaCache = {};
+function oa(path) {
+  const url = 'https://api.openalbion.com/api/v3/' + path, get = u => fetch(u, { signal: AbortSignal.timeout(15000) }).then(r => { if (!r.ok) throw new Error(); return r.json(); });
+  return oaCache[path] ||= get(url).catch(() => get('https://api.allorigins.win/raw?url=' + encodeURIComponent(url))).then(j => j.data).catch(e => { delete oaCache[path]; throw e; });
+}
+async function weaponSpells(base) {
+  const found = (await oa('weapons')).find(w => w.identifier === 'T4_' + base);
+  if (!found) throw new Error();
+  const data = await oa('spells/weapon/' + found.id);
+  return ['First Slot','Second Slot','Third Slot','Passive'].map(s => (data.find(d => d.slot === s)?.spells || []).map(x => x.name));
+}
+const KEYS = ['Q','W','E','Passive'];
+async function showSpells(weapon, maker) {
+  const box = $('spells'); if (!box) return;
+  try {
+    const list = await weaponSpells(weapon);
+    if (!box.isConnected) return;
+    box.innerHTML = list.map((names, i) => {
+      if (maker && !names.includes(spells[i])) spells[i] = names[0] || '';
+      const shown = maker ? [spells[i]].filter(Boolean) : names;
+      return `<div class="sp"><b>${KEYS[i]}</b>${shown.map(n => `<span>${spellIcon(n)}${esc(n)}</span>`).join('') || '—'}</div>`;
+    }).join('');
+    if (maker) KEYS.forEach((k, i) => { const el = $('sp' + i); el.innerHTML = list[i].map(n => `<option${n === spells[i] ? ' selected' : ''}>${esc(n)}</option>`).join(''); });
+  } catch (e) { if (box.isConnected) box.innerHTML = '<p class="note">Spells could not be loaded right now.</p>'; }
+}
+const price = b => prices?.[full(b)];
+const cost = g => g.filter(Boolean).reduce((a, b) => a + (price(b)?.p || 0), 0), missing = g => g.filter(b => b && !price(b)).length;
+const slots = g => `<div class="slots">${g.map((b, i) => !b ? `<div class="slot"><br>${SLOTS[i]}<br>—</div>` : `<div class="slot">${icon(full(b))}<br>${NAMES[b] || b}<b>${price(b) ? num(price(b).p) + (price(b).old ? ' ⚠️' : '') : prices ? '—' : '…'}</b></div>`).join('')}</div>`;
+const current = () => tab === 'team' ? TEAMS.find(t => t.id === $('team').value) : tab === 'make' ? { id: 'custom', name: 'My Build', role: 'Custom', diff: '', gear: custom.map((b, i) => i === 1 && custom[0].startsWith('2H') ? '' : b) } : build;
+function draw() {
+  const b = current(), roles = tab === 'team' ? b.roles : [['Recommended loadout', 1, b.gear]];
+  const total = roles.reduce((a, [, n, g]) => a + n * cost(g), 0), miss = roles.reduce((a, [, n, g]) => a + n * missing(g), 0);
+  $('card').innerHTML = `<div class="top"><img src="data:image/svg+xml,${encodeURIComponent(Vault.logo(64))}" alt=""><h1>${b.name}</h1><span class="tag">${b.role}</span>${b.diff ? `<span class="tag">${b.diff}</span>` : ''}<div class="total">T${$('tier').value} · ${$('city').value}<b>${prices ? num(total) : '…'} Silver</b>${prices && miss ? `<small>excludes ${miss} unpriced item(s)</small>` : ''}</div></div>`
+    + roles.map(([n, c, g]) => `<div class="role"><h3><span>${n}${c > 1 ? ' ×' + c : ''}</span><span>${prices ? num(cost(g)) : '…'}</span></h3>${slots(g)}</div>`).join('')
+    + (tab === 'team' ? '' : '<div class="role"><h3>Q / W / E / Passive' + (tab === 'browse' ? ' options' : '') + '</h3><div id="spells">…</div></div>')
+    + (tab === 'browse' ? `<div class="role"><h3>Swap / Alternative gear</h3><div class="sp">${b.swaps.map(x => `<span>${icon(full(x))}${NAMES[x] || x}</span>`).join('')}</div></div><div class="counter"><h2>How to Counter</h2><div>${b.counter.map(c => `<span>${icon(full(c))}${NAMES[c] || c}</span>`).join('')}</div><ul>${b.tips.map(t => `<li>${t}</li>`).join('')}</ul></div>` : '')
+    + '<div class="mark"><span>Albion Silver Vault</span><span>harb0237-gif.github.io/albion-calculator</span></div>';
+  if (tab !== 'team') showSpells(b.gear[0], tab === 'make');
+}
+function query() {
+  const p = new URLSearchParams({ mode: tab, tier: $('tier').value, city: $('city').value, server: Vault.server });
+  if (tab === 'team') p.set('id', $('team').value);
+  if (tab === 'browse' && build) p.set('id', build.id);
+  if (tab === 'make') { p.set('g', custom.join(',')); p.set('sp', spells.join('|')); }
+  return '?' + p;
+}
+function load() {
+  const b = current(); if (!b) return;
+  const mine = ++seq; prices = null; $('status').textContent = ''; history.replaceState(null, '', query()); draw();
+  const all = tab === 'team' ? b.roles.flatMap(r => r[2]) : [...b.gear, ...(b.swaps || [])];
+  Vault.api(`prices/${[...new Set(all.filter(Boolean).map(full))].join(',')}.json?locations=${encodeURIComponent($('city').value)}&qualities=1`).then(rows => {
+    if (mine !== seq) return; prices = {};
+    rows.forEach(r => { if (r.sell_price_min > 0) prices[r.item_id] = { p: r.sell_price_min, old: Date.now() - Date.parse(r.sell_price_min_date + 'Z') > 1728e5 }; }); draw();
+  }).catch(() => { if (mine === seq) { prices = {}; draw(); $('status').textContent = 'Price sync failed.'; } });
+}
+function drawGrid() {
+  const q = $('find').value.toLowerCase(), c = $('content').value;
+  const list = BUILDS.filter(b => (tree === null || b.tree === tree) && (c === 'all' || b.content === c) && `${b.name} ${TREES[b.tree][0]}`.toLowerCase().includes(q));
+  $('grid').innerHTML = list.map(b => `<button class="bc" data-id="${b.id}">${b.gear.slice(0, 5).filter(Boolean).map(g => icon(full(g))).join('')}<br><b>${b.name}</b><br><span class="tag">${b.role}</span><div class="sp" data-e="${b.gear[0]}"></div></button>`).join('') || '<p>No build matches.</p>';
+  $('grid').querySelectorAll('[data-e]').forEach(el => watch.observe(el));
+}
+// a card loads its spell icons only when it scrolls into view
+const watch = new IntersectionObserver(items => items.forEach(x => { if (!x.isIntersecting) return; watch.unobserve(x.target); weaponSpells(x.target.dataset.e).then(l => { x.target.innerHTML = l.map((n, i) => n[0] ? `<span title="${esc(n[0])}">${spellIcon(n[0])}${KEYS[i]}</span>` : '').join(''); }).catch(() => {}); }));
+const BASE = () => { const set = i => Object.keys(NAMES).filter([k => TREES.some(t => t[1].includes(k)), k => k.startsWith('OFF_'), k => k.startsWith('HEAD_'), k => k.startsWith('ARMOR_'), k => k.startsWith('SHOES_'), k => k.startsWith('CAPE'), k => /^T\d_MEAL/.test(k), k => /^T\d_POTION/.test(k), k => k === 'BAG', k => /_MOUNT_/.test(k)][i]); return SLOTS.map((_, i) => set(i)); };
+Object.assign(NAMES, { BAG: 'Bag', T3_MOUNT_HORSE: 'Riding Horse', T5_MOUNT_ARMORED_HORSE: 'Armored Horse', T3_MOUNT_OX: 'Transport Ox', T8_MOUNT_MAMMOTH_TRANSPORT: 'Transport Mammoth' });
+function drawMaker() {
+  $('maker').innerHTML = BASE().map((list, i) => `<label class="note">${SLOTS[i]}<select class="vbtn" data-slot="${i}">${list.map(k => `<option value="${k}"${k === custom[i] ? ' selected' : ''}>${NAMES[k]}</option>`).join('')}</select></label>`).join('') + KEYS.map((k, i) => `<label class="note">${k}<select class="vbtn" id="sp${i}" data-spell="${i}"></select></label>`).join('');
+}
+function setTab(t) {
+  tab = t; document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('browse').style.display = t === 'browse' ? '' : 'none';
+  $('detail').style.display = t !== 'browse' || build ? '' : 'none';
+  $('team').style.display = t === 'team' ? '' : 'none'; $('maker').style.display = t === 'make' ? '' : 'none';
+  if (t === 'make') drawMaker();
+  if (t !== 'browse' || build) load(); else { seq++; history.replaceState(null, '', location.pathname); }
+}
+$('content').innerHTML = Object.entries(CONTENT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('team').innerHTML = TEAMS.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+const drawTrees = () => $('trees').innerHTML = TREES.map((t, i) => `<button class="vbtn${tree === i ? ' on' : ''}" data-tree="${i}" title="${t[0]}" aria-label="${t[0]}">${icon('T4_' + t[1][0])}</button>`).join('');
+$('trees').onclick = e => { const b = e.target.closest('[data-tree]'); if (b) { tree = tree === +b.dataset.tree ? null : +b.dataset.tree; drawTrees(); drawGrid(); } };
+$('content').onchange = $('find').oninput = drawGrid;
+$('grid').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { build = BUILDS.find(x => x.id === b.dataset.id); $('detail').style.display = ''; load(); $('detail').scrollIntoView({ behavior: 'smooth' }); } };
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$('maker').onchange = e => { const { slot, spell } = e.target.dataset; if (spell !== undefined) { spells[spell] = e.target.value; history.replaceState(null, '', query()); showSpells(custom[0], true); } else { custom[slot] = e.target.value; load(); } };
+$('tier').onchange = $('city').onchange = $('team').onchange = load;
+document.addEventListener('vault:server', load);
+$('copy').onclick = () => { const url = location.origin + location.pathname + query(); navigator.clipboard.writeText(url).then(() => $('status').textContent = '✅ Link copied', () => prompt('Copy this link:', url)); };
 $('png').onclick = async () => {
-  if (!window.html2canvas) return $('status').textContent = 'Image library did not load. Refresh and try again.';
+  if (!window.html2canvas) return $('status').textContent = 'Image library did not load.';
   $('status').textContent = 'Creating image…';
   try {
-    const canvas = await html2canvas($('card'), { useCORS: true, scale: 2, backgroundColor: '#1b1c20', windowWidth: 1280, onclone: doc => { doc.getElementById('card').style.width = '900px'; } });
-    const a = document.createElement('a'); a.download = `albion-${cur().id}-T${$('tier').value}.png`; a.href = canvas.toDataURL('image/png'); a.click();
-    $('status').textContent = '✅ Image saved';
+    const canvas = await html2canvas($('card'), { useCORS: true, scale: 2, backgroundColor: '#1b1c20', windowWidth: 1280, onclone: d => { d.getElementById('card').style.width = '900px'; } });
+    const a = document.createElement('a'); a.download = `albion-${current().id}-T${$('tier').value}.png`; a.href = canvas.toDataURL('image/png'); a.click(); $('status').textContent = '✅ Image saved';
   } catch (e) { $('status').textContent = 'Could not create the image. Take a screenshot instead.'; }
 };
-// shared links set the mode, build, tier and city
+// shared links restore the tab, build, tier and city
 const q = new URLSearchParams(location.search);
-['tier', 'city'].forEach(k => { if ([...$(k).options].some(o => o.value === q.get(k))) $(k).value = q.get(k); });
-Vault.apply();
-setMode(q.get('mode'), q.get('id'));
+['tier','city'].forEach(k => { if ([...$(k).options].some(o => o.value === q.get(k))) $(k).value = q.get(k); });
+(q.get('g') || '').split(',').forEach((v, i) => { if (NAMES[v] && i < 10) custom[i] = v; });
+(q.get('sp') || '').split('|').forEach((v, i) => { if (i < 4) spells[i] = v; });
+if (TEAMS.some(t => t.id === q.get('id'))) $('team').value = q.get('id');
+build = BUILDS.find(b => b.id === q.get('id')) || null;
+drawTrees(); drawGrid(); Vault.apply();
+setTab({ team: 'team', make: 'make' }[q.get('mode')] || 'browse');
 </script>
 </body>
 </html>
