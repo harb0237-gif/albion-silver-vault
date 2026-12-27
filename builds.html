@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Albion Online Builds, Counters & Raid Compositions – Albion Silver Vault</title>
+<meta name="description" content="Albion Online solo builds with counters, plus group dungeon, Avalonian raid and small scale PvP compositions with live silver costs, share links and PNG export.">
+<meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/builds.html">
+<style>
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .bar .vbtn { cursor: pointer; } .bar .on { background: var(--v-gold); color: #121316; font-weight: 700; }
+  .bar select { background: var(--v-card); color: var(--v-text); border: 1px solid var(--v-line); border-radius: 8px; padding: 8px; font: inherit; max-width: 100%; }
+  #card { background: var(--v-box); border: 1px solid var(--v-line); border-radius: 12px; padding: 14px; }
+  .top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .top img { width: 40px; height: 40px; } .top h1 { font-size: 19px; margin: 0; }
+  .tag { border: 1px solid var(--v-gold); color: var(--v-gold); border-radius: 20px; padding: 0 9px; font-size: 12px; }
+  .total { margin-inline-start: auto; text-align: end; } .total b { font-size: 22px; color: var(--v-gold); display: block; }
+  .role { border-top: 1px solid var(--v-line); margin-top: 10px; padding-top: 8px; } .role h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 14px; }
+  .slots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+  .slot { background: var(--v-card); border-radius: 8px; padding: 5px 3px; text-align: center; font-size: 10.5px; line-height: 1.3; overflow-wrap: anywhere; }
+  .slot img { width: 100%; max-width: 64px; aspect-ratio: 1; object-fit: contain; } .slot b { display: block; color: var(--v-gold); }
+  .counter { border: 1px solid var(--v-red); border-radius: 10px; padding: 10px 12px; margin-top: 12px; } .counter h2 { font-size: 14px; margin: 0 0 6px; color: var(--v-red); }
+  .counter span { display: inline-flex; align-items: center; gap: 4px; margin-inline-end: 12px; } .counter img { width: 40px; height: 40px; }
+  .mark { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--v-line); margin-top: 12px; padding-top: 8px; font-size: 11px; color: var(--v-mute); }
+  .note { font-size: 12px; color: var(--v-mute); }
+  @media (max-width: 700px) { .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<main id="page">
+  <div class="bar"><button class="vbtn" id="mSolo" data-i18n="tabSolo"></button><button class="vbtn" id="mTeam" data-i18n="tabTeam"></button></div>
+  <div class="bar">
+    <select id="build" aria-label="Build"></select>
+    <label><span data-i18n="tierLbl"></span> <select id="tier"><option>6.1</option><option>7.0</option><option>8.0</option><option>8.1</option><option>8.2</option></select></label>
+    <label><span data-i18n="cityLbl"></span> <select id="city"><option>Caerleon</option><option>Bridgewatch</option><option>Fort Sterling</option><option>Lymhurst</option><option selected>Martlock</option><option>Thetford</option><option>Brecilien</option></select></label>
+  </div>
+  <div class="bar"><button class="vbtn" id="copy">🔗 <span data-i18n="copyLink"></span></button><button class="vbtn" id="png">🖼️ <span data-i18n="savePng"></span></button><span class="note" id="status" role="status"></span></div>
+  <div id="card" dir="ltr"></div>
+  <p class="note">Curated picks informed by community guides (December 2026), not win-rate statistics. Balance patches change the meta, so test a build in cheap tiers first. Counters are starting points, not guarantees.</p>
+</main>
+<script src="layout.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+Object.assign(Vault.STR, {
+  tabSolo: ['Solo & 1v1 + Counters','فردي و1 ضد 1 والمضادات','Соло и 1v1 + контры','Solo & 1v1 + Konter','Solo et 1c1 + contres','Solo y 1v1 + counters','Solo e 1v1 + counters'],
+  tabTeam: ['Party & Raid Comps','تشكيلات الفرق والغارات','Составы групп и рейдов','Gruppen & Raids','Groupes et raids','Grupos y raids','Grupos e raids'],
+  tierLbl: ['Tier','المستوى','Тир','Stufe','Niveau','Nivel','Nível'],
+  cityLbl: ['Buy City','مدينة الشراء','Город покупки','Kaufstadt','Ville d’achat','Ciudad de compra','Cidade de compra'],
+  copyLink: ['Copy Build Link','نسخ رابط البناء','Копировать ссылку','Link kopieren','Copier le lien','Copiar enlace','Copiar link'],
+  savePng: ['Save as Image (PNG)','حفظ كصورة (PNG)','Сохранить PNG','Als PNG speichern','Enregistrer en PNG','Guardar como PNG','Salvar como PNG']
+});
+const NAMES = {};
+'MAIN_HOLYSTAFF:Holy Staff;MAIN_RAPIER_MORGANA:Bloodletter;2H_DUALSWORD:Dual Swords;MAIN_FROSTSTAFF_AVALON:Chillhowl;MAIN_AXE:Battleaxe;2H_BOW_KEEPER:Bow of Badon;2H_MACE:Heavy Mace;MAIN_MACE_HELL:Incubus Mace;2H_HOLYSTAFF:Great Holy Staff;MAIN_HOLYSTAFF_AVALON:Hallowfall;2H_WILDSTAFF:Wild Staff;2H_ARCANESTAFF:Great Arcane Staff;2H_AXE_AVALON:Realmbreaker;2H_HARPOON_HELL:Spirithunter;2H_INFERNOSTAFF_MORGANA:Blazing Staff;2H_ICECRYSTAL_UNDEAD:Permafrost Prism;2H_WARBOW:Warbow;2H_RAM_KEEPER:Grovekeeper;2H_ENIGMATICORB_MORGANA:Malevolent Locus;2H_DUALAXE_KEEPER:Bear Paws;2H_DUALSICKLE_UNDEAD:Deathgivers;MAIN_DAGGER_HELL:Demonfang;2H_CLAYMORE:Claymore;MAIN_SPEAR:Spear;OFF_HORN_KEEPER:Mistcaller;OFF_TORCH:Torch;OFF_DEMONSKULL_HELL:Muisak;OFF_SHIELD:Shield;CAPE:Cape;CAPEITEM_FW_THETFORD:Thetford Cape;CAPEITEM_FW_MARTLOCK:Martlock Cape;CAPEITEM_FW_LYMHURST:Lymhurst Cape;ARMOR_LEATHER_MORGANA:Stalker Jacket;ARMOR_LEATHER_ROYAL:Royal Jacket;T7_MEAL_OMELETTE:Pork Omelette;T8_MEAL_STEW:Beef Stew;T7_MEAL_PIE:Pork Pie;T6_POTION_HEAL:Healing Potion;T6_POTION_ENERGY:Energy Potion;T7_POTION_STONESKIN:Resistance Potion'.split(';').forEach(x => { const [k, v] = x.split(':'); NAMES[k] = v; });
+[['PLATE',['Soldier','Knight','Guardian'],['Helmet','Armor','Boots']],['LEATHER',['Mercenary','Hunter','Assassin'],['Hood','Jacket','Shoes']],['CLOTH',['Scholar','Cleric','Mage'],['Cowl','Robe','Sandals']]].forEach(([k, sets, words]) => ['HEAD','ARMOR','SHOES'].forEach((s, i) => sets.forEach((n, v) => NAMES[`${s}_${k}_SET${v + 1}`] = `${n} ${words[i]}`)));
+// loadout order: weapon | off-hand | head | chest | shoes | cape | food | potion   (empty = two-handed)
+const L = (w, o, h, a, s, cape = 'CAPE', food = 'T8_MEAL_STEW', pot = 'T6_POTION_HEAL') => [w, o, h, a, s, cape, food, pot];
+const SOLO = [
+  { id: 'holy', name: '1H Holy Sustain', role: 'Sustain', diff: 'Easy', gear: L('MAIN_HOLYSTAFF','OFF_HORN_KEEPER','HEAD_PLATE_SET2','ARMOR_CLOTH_SET3','SHOES_LEATHER_SET1','CAPE','T7_MEAL_OMELETTE','T6_POTION_ENERGY'), counter: ['2H_DUALSICKLE_UNDEAD','MAIN_DAGGER_HELL','ARMOR_LEATHER_SET2'], tips: ['Save burst for after its heal is on cooldown.','Do not let the fight drag on; long fights favour the sustain build.','Pressure its energy and interrupt casts when you can.'] },
+  { id: 'blood', name: 'Bloodletter Brawler', role: 'Melee DPS', diff: 'Medium', gear: L('MAIN_RAPIER_MORGANA','OFF_TORCH','HEAD_LEATHER_SET1','ARMOR_LEATHER_MORGANA','SHOES_LEATHER_SET3'), counter: ['2H_CLAYMORE','ARMOR_PLATE_SET2','HEAD_PLATE_SET2'], tips: ['Keep your health high: its finisher punishes low targets.','Hold a defensive ability for the dash.','Trade early while you are healthy, then disengage.'] },
+  { id: 'dual', name: 'Dual Swords Starter', role: 'Bruiser', diff: 'Easy', gear: L('2H_DUALSWORD','','HEAD_LEATHER_SET2','ARMOR_LEATHER_SET1','SHOES_PLATE_SET1','CAPEITEM_FW_THETFORD'), counter: ['MAIN_FROSTSTAFF_AVALON','ARMOR_PLATE_SET2','SHOES_CLOTH_SET1'], tips: ['Kite while its stacks are low.','Step out of the spin instead of trading into it.','Force it to use mobility first, then re-engage.'] },
+  { id: 'chill', name: 'Chillhowl Kiter', role: 'Ranged control', diff: 'Hard', gear: L('MAIN_FROSTSTAFF_AVALON','OFF_TORCH','HEAD_CLOTH_SET1','ARMOR_LEATHER_SET1','SHOES_CLOTH_SET1','CAPE','T7_MEAL_OMELETTE'), counter: ['MAIN_SPEAR','2H_DUALAXE_KEEPER','SHOES_PLATE_SET1'], tips: ['Keep a gap closer ready for when it backs off.','Fight near obstacles to break line of sight.','Use crowd-control removal on the slows, not at the start.'] },
+  { id: 'axe', name: 'Battleaxe Mist', role: 'Melee DPS', diff: 'Easy', gear: L('MAIN_AXE','OFF_DEMONSKULL_HELL','HEAD_PLATE_SET1','ARMOR_LEATHER_SET1','SHOES_LEATHER_SET1'), counter: ['2H_BOW_KEEPER','ARMOR_PLATE_SET2','SHOES_CLOTH_SET1'], tips: ['Stay at range while its bleed is ready.','Block or cleanse before the heavy hit lands.','Punish it after it commits its dash.'] },
+  { id: 'badon', name: 'Bow of Badon', role: 'Ranged DPS', diff: 'Medium', gear: L('2H_BOW_KEEPER','','HEAD_CLOTH_SET3','ARMOR_LEATHER_ROYAL','SHOES_PLATE_SET1','CAPEITEM_FW_LYMHURST','T7_MEAL_OMELETTE'), counter: ['2H_DUALSICKLE_UNDEAD','2H_DUALAXE_KEEPER','ARMOR_PLATE_SET2'], tips: ['Close the distance quickly and stay on it.','Move sideways to dodge its aimed shots.','Keep armor or a purge for its burst window.'] }
+];
+// team roles: [role, how many, loadout]
+const TEAMS = [
+  { id: 'static', name: 'Group Dungeon / Static (5)', role: 'PvE', diff: 'Easy', roles: [
+    ['Main Tank', 1, L('2H_MACE','','HEAD_PLATE_SET2','ARMOR_PLATE_SET2','SHOES_PLATE_SET1','CAPEITEM_FW_MARTLOCK','T7_MEAL_PIE','T7_POTION_STONESKIN')],
+    ['Healer', 1, L('2H_HOLYSTAFF','','HEAD_CLOTH_SET2','ARMOR_CLOTH_SET2','SHOES_CLOTH_SET1','CAPEITEM_FW_LYMHURST','T7_MEAL_OMELETTE','T6_POTION_ENERGY')],
+    ['Arcane Support', 1, L('2H_ARCANESTAFF','','HEAD_CLOTH_SET2','ARMOR_CLOTH_SET2','SHOES_CLOTH_SET1','CAPEITEM_FW_LYMHURST','T7_MEAL_OMELETTE','T6_POTION_ENERGY')],
+    ['Fire DPS', 2, L('2H_INFERNOSTAFF_MORGANA','','HEAD_CLOTH_SET3','ARMOR_CLOTH_SET1','SHOES_CLOTH_SET1','CAPEITEM_FW_THETFORD','T7_MEAL_OMELETTE','T6_POTION_ENERGY')]] },
+  { id: 'ava', name: 'Avalonian Gold Raid (10-player core)', role: 'PvE', diff: 'Hard', roles: [
+    ['Main Tank', 1, L('2H_MACE','','HEAD_PLATE_SET2','ARMOR_PLATE_SET2','SHOES_PLATE_SET1','CAPEITEM_FW_MARTLOCK','T7_MEAL_PIE','T7_POTION_STONESKIN')],
+    ['Off-Tank', 1, L('MAIN_MACE_HELL','OFF_SHIELD','HEAD_PLATE_SET3','ARMOR_PLATE_SET3','SHOES_PLATE_SET1','CAPEITEM_FW_MARTLOCK','T7_MEAL_PIE','T7_POTION_STONESKIN')],
+    ['Main Healer', 1, L('MAIN_HOLYSTAFF_AVALON','OFF_HORN_KEEPER','HEAD_CLOTH_SET2','ARMOR_CLOTH_SET2','SHOES_CLOTH_SET1','CAPEITEM_FW_LYMHURST','T7_MEAL_OMELETTE','T6_POTION_ENERGY')],
+    ['Nature Healer', 1, L('2H_WILDSTAFF','','HEAD_CLOTH_SET2','ARMOR_CLOTH_SET2','SHOES_CLOTH_SET1','CAPEITEM_FW_LYMHURST','T7_MEAL_OMELETTE','T6_POTION_ENERGY')],
+    ['Arcane Support', 1, L('2H_ARCANESTAFF','','HEAD_CLOTH_SET2','ARMOR_CLOTH_SET2','SHOES_CLOTH_SET1','CAPEITEM_FW_LYMHURST','T7_MEAL_OMELETTE','T6_POTION_ENERGY')],
+    ['Pierce Support', 1, L('2H_AXE_AVALON','','HEAD_PLATE_SET1','ARMOR_LEATHER_SET1','SHOES_PLATE_SET1')],
+    ['Main DPS (melee)', 1, L('2H_HARPOON_HELL','','HEAD_LEATHER_SET1','ARMOR_LEATHER_SET2','SHOES_LEATHER_SET1')],
+    ['Main DPS (ranged)', 3, L('2H_INFERNOSTAFF_MORGANA','','HEAD_CLOTH_SET3','ARMOR_CLOTH_SET1','SHOES_CLOTH_SET1','CAPEITEM_FW_THETFORD','T7_MEAL_OMELETTE','T6_POTION_ENERGY')]] },
+  { id: 'small', name: 'Small Scale PvP (5)', role: 'PvP', diff: 'Hard', roles: [
+    ['Engage Tank', 1, L('2H_RAM_KEEPER','','HEAD_PLATE_SET3','ARMOR_PLATE_SET1','SHOES_PLATE_SET1','CAPEITEM_FW_MARTLOCK','T7_MEAL_PIE','T7_POTION_STONESKIN')],
+    ['Healer', 1, L('MAIN_HOLYSTAFF_AVALON','OFF_HORN_KEEPER','HEAD_CLOTH_SET2','ARMOR_CLOTH_SET2','SHOES_CLOTH_SET1','CAPEITEM_FW_LYMHURST','T7_MEAL_OMELETTE')],
+    ['Support', 1, L('2H_ENIGMATICORB_MORGANA','','HEAD_CLOTH_SET1','ARMOR_CLOTH_SET2','SHOES_LEATHER_SET1','CAPEITEM_FW_LYMHURST','T7_MEAL_OMELETTE')],
+    ['Ranged DPS', 1, L('2H_ICECRYSTAL_UNDEAD','','HEAD_CLOTH_SET3','ARMOR_CLOTH_SET1','SHOES_CLOTH_SET1','CAPEITEM_FW_THETFORD','T7_MEAL_OMELETTE')],
+    ['Melee DPS', 1, L('2H_DUALAXE_KEEPER','','HEAD_LEATHER_SET2','ARMOR_LEATHER_SET1','SHOES_LEATHER_SET1')]] }
+];
+const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
+let mode = 'solo', prices = null, seq = 0;
+const SLOTS = ['Weapon','Off-hand','Head','Chest','Shoes','Cape','Food','Potion'];
+const list = () => mode === 'solo' ? SOLO : TEAMS;
+const cur = () => list().find(b => b.id === $('build').value) || list()[0];
+// food and potions have their own tier; all gear follows the master selector
+const fixed = base => /^T\d_/.test(base);
+function full(base) { if (fixed(base)) return base; const [t, e] = $('tier').value.split('.'); return `T${t}_${base}${+e ? '@' + e : ''}`; }
+const img = (id, cls = '') => `<img class="${cls}" src="https://render.albiononline.com/v1/item/${id}.png" alt="" onerror="this.style.visibility='hidden'">`;
+const price = base => prices?.[full(base)];
+const cost = gear => gear.filter(Boolean).reduce((a, b) => a + (price(b)?.p || 0), 0);
+const missing = gear => gear.filter(b => b && !price(b)).length;
+function slots(gear) {
+  return `<div class="slots">${gear.map((base, i) => {
+    if (!base) return `<div class="slot"><br>${SLOTS[i]}<br>(two-handed)</div>`;
+    const p = price(base);
+    return `<div class="slot">${img(full(base))}<br>${NAMES[base] || base}<b>${p ? num(p.p) + (p.old ? ' ⚠️' : '') : prices ? '—' : '…'}</b></div>`;
+  }).join('')}</div>`;
+}
+function draw() {
+  const b = cur(), roles = mode === 'solo' ? [['Loadout', 1, b.gear]] : b.roles;
+  const total = roles.reduce((a, [, n, g]) => a + n * cost(g), 0), miss = roles.reduce((a, [, n, g]) => a + n * missing(g), 0);
+  $('card').innerHTML = `<div class="top"><img src="data:image/svg+xml,${encodeURIComponent(Vault.logo(64))}" alt=""><h1>${b.name}</h1><span class="tag">${b.role}</span><span class="tag">${b.diff}</span>
+    <div class="total">${mode === 'solo' ? 'Build' : 'Total party'} cost · T${$('tier').value} · ${$('city').value}<b>${prices ? num(total) : '…'} Silver</b>${prices && miss ? `<small>excludes ${miss} item(s) with no price</small>` : ''}</div></div>`
+    + roles.map(([name, n, gear]) => `<div class="role"><h3><span>${name}${n > 1 ? ' ×' + n : ''}</span><span>${prices ? num(cost(gear)) : '…'} each</span></h3>${slots(gear)}</div>`).join('')
+    + (mode === 'solo' ? `<div class="counter"><h2>How to Counter</h2><div>${b.counter.map(c => `<span>${img(full(c))}${NAMES[c] || c}</span>`).join('')}</div><ul>${b.tips.map(t => `<li>${t}</li>`).join('')}</ul></div>` : '')
+    + `<div class="mark"><span>Albion Silver Vault</span><span>harb0237-gif.github.io/albion-calculator</span></div>`;
+}
+const query = () => `?mode=${mode}&id=${cur().id}&tier=${$('tier').value}&city=${encodeURIComponent($('city').value)}`;
+function load() {
+  const mine = ++seq; prices = null; $('status').textContent = '';
+  history.replaceState(null, '', query()); draw();
+  const gear = mode === 'solo' ? cur().gear : cur().roles.flatMap(r => r[2]);
+  const ids = [...new Set(gear.filter(Boolean).map(full))];
+  Vault.api(`prices/${ids.join(',')}.json?locations=${encodeURIComponent($('city').value)}&qualities=1`).then(rows => {
+    if (mine !== seq) return;
+    prices = {};
+    rows.forEach(r => { if (r.sell_price_min > 0) prices[r.item_id] = { p: r.sell_price_min, old: Date.now() - Date.parse(r.sell_price_min_date + 'Z') > 1728e5 }; });
+    draw(); $('status').textContent = '⚠️ = price older than 48 hours';
+  }).catch(() => { if (mine === seq) { prices = {}; draw(); $('status').textContent = 'Price sync failed. Change the city or reload to retry.'; } });
+}
+function setMode(m, id) {
+  mode = m === 'team' ? 'team' : 'solo';
+  $('mSolo').classList.toggle('on', mode === 'solo'); $('mTeam').classList.toggle('on', mode === 'team');
+  $('build').innerHTML = list().map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+  $('build').value = list().some(b => b.id === id) ? id : list()[0].id;
+  load();
+}
+$('mSolo').onclick = () => setMode('solo'); $('mTeam').onclick = () => setMode('team');
+$('build').onchange = $('tier').onchange = $('city').onchange = load;
+document.addEventListener('vault:server', load);
+$('copy').onclick = () => {
+  const url = location.origin + location.pathname + query() + `&server=${Vault.server}`;
+  navigator.clipboard.writeText(url).then(() => $('status').textContent = '✅ Link copied', () => prompt('Copy this link:', url));
+};
+$('png').onclick = async () => {
+  if (!window.html2canvas) return $('status').textContent = 'Image library did not load. Refresh and try again.';
+  $('status').textContent = 'Creating image…';
+  try {
+    const canvas = await html2canvas($('card'), { useCORS: true, scale: 2, backgroundColor: '#1b1c20', windowWidth: 1280, onclone: doc => { doc.getElementById('card').style.width = '900px'; } });
+    const a = document.createElement('a'); a.download = `albion-${cur().id}-T${$('tier').value}.png`; a.href = canvas.toDataURL('image/png'); a.click();
+    $('status').textContent = '✅ Image saved';
+  } catch (e) { $('status').textContent = 'Could not create the image. Take a screenshot instead.'; }
+};
+// shared links set the mode, build, tier and city
+const q = new URLSearchParams(location.search);
+['tier', 'city'].forEach(k => { if ([...$(k).options].some(o => o.value === q.get(k))) $(k).value = q.get(k); });
+Vault.apply();
+setMode(q.get('mode'), q.get('id'));
+</script>
+</body>
+</html>

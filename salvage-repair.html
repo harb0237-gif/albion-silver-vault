@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Albion Repair Cost & Salvage Profit Calculator – Albion Silver Vault</title>
+<meta name="description" content="Albion Online gear repair cost and salvage profit calculator with live market prices.">
+<meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/salvage-repair.html">
+</head>
+<body>
+<main id="page">
+<div class="box"><h1>🔧 Repair &amp; Salvage</h1><div class="note">Salvage returns 20% of materials. Repair = item value × damage × 16.5. Auto item value ignores artifacts; type the salvage silver shown in game.</div></div>
+<div id="app"></div>
+</main>
+<script src="layout.js"></script>
+<script src="tools.js"></script>
+<script>
+const { $, num, val } = T;
+
+T.start('salvage', `<div class="box form">${T.sel('item','item',T.GEAR.map(g => [g.id, g.n]))}${T.sel('tier','tier',[4,5,6,7,8])}${T.sel('e','tier',[0,1,2,3,4].map(x => [x, '.' + x]))}${T.sel('city','city',T.CITIES,'Martlock')}${T.sel('premium','premium',[[1,'✔'],[0,'✘']],1,false)}</div>
+<div class="box form">${T.input('dmg','damage',100)}${T.input('iv','value',0,false,'(0 = auto)')}<label>Server multiplier<input id="mult" type="number" step="any" value="1"></label>${T.input('buy','price',0,false,'item')}${T.input('m0','price',0,false,'material 1')}${T.input('m1','price',0,false,'material 2')}${T.input('silver','price',0,false,'salvage silver')}${T.input('fee','fee',0)}</div><div class="box" id="out"></div>`, {
+  async load() {
+    ['buy','m0','m1','iv','silver'].forEach(i => $(i).value = 0);
+    const g = T.GEAR.find(x => x.id === $('item').value), t = $('tier').value, e = +$('e').value, city = $('city').value;
+    const ids = [T.gid(t, g.id, e), ...g.mats.map(m => T.rid(t, m.r, e))];
+    const p = await T.prices(ids, [city]); if (p) { $('buy').value = p(ids[0], city); g.mats.forEach((m, i) => $('m' + i).value = p(ids[i + 1], city)); }
+  },
+  calc() {
+    const g = T.GEAR.find(x => x.id === $('item').value), count = g.mats.reduce((a, m) => a + m.q, 0);
+    $('m1').parentNode.style.display = g.mats[1] ? '' : 'none';
+    const iv = val('iv') || count * 16 * 2 ** (+$('tier').value - 4 + +$('e').value), mult = val('mult') || 1;
+    const repair = Math.ceil(iv * Math.min(100, val('dmg')) / 100 * 16.5 * mult);
+    const back = g.mats.map((m, i) => [`${(m.q * .2).toFixed(1)}× ${T.RES[m.r]}`, m.q * .2 * val('m' + i)]);
+    const gross = back.reduce((a, b) => a + b[1], 0), net = gross * (1 - T.tax() - .025) + val('silver') - val('fee');
+    $('out').innerHTML = T.rows([['Item Value', num(iv)], ['<b>Repair cost</b>', `<b>${num(repair)}</b>`], ...back.map(([a, b]) => [a, num(b)]), ['Salvage return after tax and fees', num(net)]]) + T.total('profit', net - val('buy')) + '<p class="note">Profit = salvage return minus buying the item at the market price.</p>';
+  } });
+</script>
+</body>
+</html>

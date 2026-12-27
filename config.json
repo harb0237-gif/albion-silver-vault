@@ -1,0 +1,329 @@
+{
+ "discord": "https://discord.gg/ZxCbXaX9CJ",
+ "subscriptionUrl": "",
+ "publicKey": null,
+ "monthlyCodes": [],
+ "revokedCodes": [],
+ "sponsor": {
+  "enabled": false,
+  "text": "Your guild here",
+  "url": ""
+ },
+ "promo": {
+  "enabled": false,
+  "text": "",
+  "url": ""
+ },
+ "tiers": [
+  {
+   "name": "30 Days",
+   "price": 9.99,
+   "was": 14.99
+  },
+  {
+   "name": "90 Days",
+   "price": 24.99,
+   "was": 39.99
+  },
+  {
+   "name": "365 Days",
+   "price": 59.99,
+   "was": 99.99
+  },
+  {
+   "name": "Lifetime",
+   "price": 79.99,
+   "was": 129.99
+  },
+  {
+   "name": "Guild Lifetime (2–30 seats)",
+   "price": 99.99,
+   "was": 199.99
+  }
+ ],
+ "changelog": [
+  "2026-12: Albion Silver Vault launched with a new menu, seven languages and VIP ad removal."
+ ],
+ "categories": {
+  "market": [
+   "Market",
+   "السوق",
+   "Рынок",
+   "Markt",
+   "Marché",
+   "Mercado",
+   "Mercado"
+  ],
+  "trading": [
+   "Trading",
+   "التجارة",
+   "Торговля",
+   "Handel",
+   "Commerce",
+   "Comercio",
+   "Comércio"
+  ],
+  "craft": [
+   "Crafting",
+   "الصناعة",
+   "Крафт",
+   "Handwerk",
+   "Artisanat",
+   "Fabricación",
+   "Criação"
+  ],
+  "farm": [
+   "Farming",
+   "الزراعة",
+   "Фермерство",
+   "Farming",
+   "Agriculture",
+   "Granja",
+   "Fazenda"
+  ],
+  "pvp": [
+   "PvP & Meta",
+   "القتال والميتا",
+   "PvP и мета",
+   "PvP & Meta",
+   "PvP et méta",
+   "PvP y meta",
+   "PvP e meta"
+  ],
+  "help": [
+   "Guides & Help",
+   "الأدلة والمساعدة",
+   "Гайды и помощь",
+   "Hilfe",
+   "Guides et aide",
+   "Guías y ayuda",
+   "Guias e ajuda"
+  ]
+ },
+ "tools": [
+  {
+   "category": "market",
+   "file": "price-checker.html",
+   "icon": "📈",
+   "names": [
+    "Live Price Checker",
+    "فاحص الأسعار المباشر",
+    "Цены в реальном времени",
+    "Live-Preischecker",
+    "Prix en direct",
+    "Precios en vivo",
+    "Preços ao vivo"
+   ]
+  },
+  {
+   "category": "market",
+   "file": "black-market.html",
+   "icon": "🏴",
+   "names": [
+    "Black Market Flipper",
+    "تجارة السوق السوداء",
+    "Чёрный рынок",
+    "Schwarzmarkt-Flipper",
+    "Marché noir",
+    "Mercado negro",
+    "Mercado negro"
+   ]
+  },
+  {
+   "category": "trading",
+   "file": "bulk-trade.html",
+   "icon": "🤝",
+   "names": [
+    "Bulk Trade & Loot",
+    "التجارة وتقسيم الغنائم",
+    "Оптовая торговля и добыча",
+    "Großhandel & Beute",
+    "Commerce et butin",
+    "Comercio y botín",
+    "Comércio e saque"
+   ]
+  },
+  {
+   "category": "craft",
+   "file": "refining.html",
+   "icon": "🔥",
+   "names": [
+    "Refining Calculator",
+    "حاسبة التكرير",
+    "Калькулятор переработки",
+    "Veredelungsrechner",
+    "Calculateur de raffinage",
+    "Calculadora de refinado",
+    "Calculadora de refino"
+   ]
+  },
+  {
+   "category": "craft",
+   "file": "crafting.html",
+   "icon": "⚔️",
+   "names": [
+    "Crafting Calculator",
+    "حاسبة الصناعة",
+    "Калькулятор крафта",
+    "Herstellungsrechner",
+    "Calculateur d’artisanat",
+    "Calculadora de fabricación",
+    "Calculadora de criação"
+   ]
+  },
+  {
+   "category": "farm",
+   "file": "farming.html",
+   "icon": "🌾",
+   "names": [
+    "Island Farming",
+    "زراعة الجزيرة",
+    "Фермерство на острове",
+    "Inselfarming",
+    "Agriculture d’île",
+    "Granja de isla",
+    "Fazenda da ilha"
+   ]
+  },
+  {
+   "category": "pvp",
+   "file": "builds.html",
+   "icon": "🛡️",
+   "names": [
+    "Meta Builds, Counters & Raids",
+    "البناءات والمضادات والغارات",
+    "Сборки, контры и рейды",
+    "Meta-Builds, Konter & Raids",
+    "Builds, contres et raids",
+    "Builds, counters y raids",
+    "Builds, counters e raids"
+   ]
+  },
+  {
+   "category": "pvp",
+   "file": "kda.html",
+   "icon": "🎯",
+   "names": [
+    "KDA & PvP Efficiency",
+    "معدل KDA وكفاءة القتال",
+    "KDA и эффективность PvP",
+    "KDA & PvP-Effizienz",
+    "KDA et efficacité PvP",
+    "KDA y eficiencia PvP",
+    "KDA e eficiência PvP"
+   ]
+  },
+  {
+   "category": "pvp",
+   "file": "fame.html",
+   "icon": "⭐",
+   "names": [
+    "Fame & Spec (100–120)",
+    "الشهرة والتخصص (100–120)",
+    "Слава и спец. (100–120)",
+    "Ruhm & Spez. (100–120)",
+    "Renommée et spé (100–120)",
+    "Fama y espec. (100–120)",
+    "Fama e espec. (100–120)"
+   ]
+  },
+  {
+   "category": "craft",
+   "file": "upgrade.html",
+   "icon": "✨",
+   "names": [
+    "Enchantment Upgrade",
+    "ترقية التعزيز",
+    "Зачарование",
+    "Verzauberungsrechner",
+    "Calculateur d’enchantement",
+    "Mejora de encantamiento",
+    "Melhoria de encantamento"
+   ]
+  },
+  {
+   "category": "craft",
+   "file": "salvage-repair.html",
+   "icon": "🔧",
+   "names": [
+    "Repair & Salvage",
+    "الإصلاح والتفكيك",
+    "Ремонт и разбор",
+    "Reparatur & Verwertung",
+    "Réparation et recyclage",
+    "Reparación y desguace",
+    "Reparo e desmanche"
+   ]
+  },
+  {
+   "category": "trading",
+   "file": "trade-routes.html",
+   "icon": "🧭",
+   "names": [
+    "Trade Routes",
+    "طرق التجارة",
+    "Торговые маршруты",
+    "Handelsrouten",
+    "Routes commerciales",
+    "Rutas comerciales",
+    "Rotas comerciais"
+   ]
+  },
+  {
+   "category": "farm",
+   "file": "transmute-journals.html",
+   "icon": "⚗️",
+   "names": [
+    "Transmutation & Journals",
+    "التحويل والدفاتر",
+    "Трансмутация и журналы",
+    "Transmutation & Journale",
+    "Transmutation et journaux",
+    "Transmutación y diarios",
+    "Transmutação e diários"
+   ]
+  },
+  {
+   "category": "help",
+   "action": "guide",
+   "icon": "📡",
+   "names": [
+    "Data Client Guide",
+    "دليل برنامج البيانات",
+    "Гайд по клиенту данных",
+    "Data-Client-Anleitung",
+    "Guide du client de données",
+    "Guía del cliente de datos",
+    "Guia do cliente de dados"
+   ]
+  },
+  {
+   "category": "help",
+   "action": "discord",
+   "icon": "💬",
+   "names": [
+    "Join Discord",
+    "انضم إلى ديسكورد",
+    "Наш Discord",
+    "Discord beitreten",
+    "Rejoindre Discord",
+    "Unirse a Discord",
+    "Entrar no Discord"
+   ]
+  },
+  {
+   "category": "help",
+   "action": "changelog",
+   "icon": "📝",
+   "names": [
+    "Change Log",
+    "سجل التغييرات",
+    "Изменения",
+    "Änderungen",
+    "Nouveautés",
+    "Cambios",
+    "Novidades"
+   ]
+  }
+ ]
+}

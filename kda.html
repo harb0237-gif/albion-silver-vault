@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Albion KDA & PvP Silver Efficiency Tracker – Albion Silver Vault</title>
+<meta name="description" content="Albion Online KDA, K/D and PvP silver profit calculator with a shareable Discord card.">
+<meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/kda.html">
+</head>
+<body>
+<main id="page">
+<div class="box"><h1>🎯 KDA &amp; PvP Efficiency</h1><div class="note">Ranks are this site’s own scale, not an official game rank. With zero deaths, the ratios divide by 1.</div></div>
+<div id="app"></div>
+</main>
+<script src="layout.js"></script>
+<script src="tools.js"></script>
+<script>
+const { $, num, val } = T;
+
+T.start('kda', `<div class="box form">${T.input('k','kills',10)}${T.input('d','deaths',4)}${T.input('a','assists',6)}${T.input('g','loot',0)}${T.input('l','lost',0)}</div><div class="box" id="out"></div><button class="vbtn" id="copy">📋 <span data-i18n="copy"></span></button>`, { calc() {
+  const k = val('k'), d = val('d'), a = val('a'), kd = k / Math.max(1, d), kda = (k + a) / Math.max(1, d), net = val('g') - val('l');
+  const rank = k + a === 0 ? '— Unranked' : kda >= 6 ? '👑 S-Tier · Master' : kda >= 3.5 ? '⚔️ A-Tier · Veteran' : kda >= 2 ? '🛡️ B-Tier · Fighter' : kda >= 1 ? '🗡️ C-Tier · Adventurer' : '🌱 D-Tier · Recruit';
+  $('out').innerHTML = `<div class="big">${rank}</div>` + T.rows([['K/D', kd.toFixed(2)], ['KDA (K+A)/D', kda.toFixed(2)]]) + T.total('profit', net);
+  $('copy').dataset.text = `**Albion PvP Card** ${rank}\nK/D/A: ${k}/${d}/${a} · K/D ${kd.toFixed(2)} · KDA ${kda.toFixed(2)}\nNet silver: ${num(net)}\nhttps://harb0237-gif.github.io/albion-calculator/kda.html`;
+} });
+$('copy').onclick = () => { const t = $('copy').dataset.text; navigator.clipboard.writeText(t).then(() => T.status('✅ Copied'), () => prompt('Copy:', t)); };
+</script>
+</body>
+</html>

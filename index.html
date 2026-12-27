@@ -1,340 +1,78 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Albion Trade & Loot Split Calc - Made by Harb11</title>
-  <meta name="description" content="Free Albion Online Silver Calculator for bulk player-to-player trading and party loot splits. Supports k, m, b shortcuts, EU/US formats, repair costs, and guild tax.">
-<meta name="keywords" content="Albion Online calculator, Albion silver calculator, Albion loot split calculator, Albion trade calculator, Harb11">
+<title>Albion Silver Vault – Albion Online Market Prices, Calculators & PvP Tools</title>
+<meta name="description" content="Albion Silver Vault: live Albion Online market prices and gold price, Black Market, refining, crafting, farming, builds, KDA and fame calculators for EU, Americas and Asia.">
+<meta name="keywords" content="Albion Online calculator, Albion market prices, Albion gold price, Albion crafting calculator, Albion Silver Vault, Harb11">
 <meta name="author" content="Harb11">
-  <meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
-
-
+<meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/">
 <style>
-  body { font-family: system-ui, -apple-system, sans-serif; background: #141417; color: #f4f4f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; box-sizing: border-box; }
-  .card { background: #1f1f23; padding: 22px 22px 16px; border-radius: 14px; width: 100%; max-width: 390px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); border: 1px solid #2e2e34; }
-  h2 { margin: 0 0 14px; font-size: 19px; text-align: center; color: #f59e0b; }
-  .tabs { display: flex; background: #121214; padding: 4px; border-radius: 10px; border: 1px solid #2e2e34; margin-bottom: 16px; gap: 4px; }
-  .tab-btn { flex: 1; padding: 8px; border: none; border-radius: 7px; background: transparent; color: #a1a1aa; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.2s; }
-  .tab-btn.active { background: #f59e0b; color: #141417; }
-  .group { margin-bottom: 13px; }
-  .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
-  label { font-size: 12.5px; color: #a1a1aa; }
-  .clear-link { font-size: 12px; color: #f87171; cursor: pointer; background: none; border: none; padding: 0; }
-  .clear-link:hover { text-decoration: underline; }
-  input { width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid #3f3f46; background: #121214; color: #fff; font-size: 15px; box-sizing: border-box; outline: none; }
-  input:focus { border-color: #f59e0b; }
-  .two-col { display: flex; gap: 10px; }
-  .two-col > div { flex: 1; }
-  .controls-row { display: flex; gap: 8px; align-items: center; }
-  .toggle-group { display: flex; background: #121214; border-radius: 8px; border: 1px solid #3f3f46; overflow: hidden; width: 44%; }
-  .toggle-btn { flex: 1; padding: 10px 0; border: none; background: transparent; color: #a1a1aa; font-size: 16px; font-weight: bold; cursor: pointer; }
-  .toggle-btn.active-minus { background: #dc2626; color: #fff; }
-  .toggle-btn.active-plus { background: #10b981; color: #fff; }
-  .percent-box { position: relative; width: 56%; }
-  .percent-box input { text-align: center; padding-right: 26px; }
-  .percent-symbol { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); color: #a1a1aa; font-size: 13px; }
-  .presets { display: flex; gap: 6px; margin-top: 7px; }
-  .preset-btn { flex: 1; padding: 5px 0; background: #27272a; color: #d4d4d8; border: 1px solid #3f3f46; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
-  .preset-btn:hover { background: #3f3f46; }
-  .result-box { background: #121214; border: 1px solid #3f3f46; border-radius: 10px; padding: 14px; text-align: center; margin-top: 15px; }
-  .sub-total { font-size: 12px; color: #71717a; margin-bottom: 5px; }
-  .result-label { font-size: 12px; color: #a1a1aa; }
-  .result-value { font-size: 26px; font-weight: bold; color: #10b981; margin: 4px 0; }
-  .silver-tag { font-size: 14px; color: #d4d4d8; font-weight: normal; }
-  .copy-btn { width: 100%; padding: 12px; margin-top: 12px; border: none; border-radius: 8px; background: #f59e0b; color: #141417; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.2s; }
-  .copy-btn:hover { background: #d97706; }
-  .copy-btn.copied { background: #10b981; color: #fff; }
-  .credit { margin-top: 14px; text-align: center; font-size: 12px; color: #71717a; letter-spacing: 0.5px; }
-  .credit span { color: #f59e0b; font-weight: bold; }
-  .hidden { display: none; }
-
-  /* Page shell: navbar, ads, calculator */
-  body { display: block; padding: 0; }
-  .topnav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px; background: #1f1f23; border-bottom: 1px solid #2e2e34; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  .topnav a { padding: 9px 14px; border-radius: 8px; color: #a1a1aa; text-decoration: none; font-size: 13px; font-weight: bold; text-align: center; border: 1px solid #2e2e34; }
-  .topnav a:hover { color: #f4f4f5; border-color: #f59e0b; }
-  .topnav a[aria-current="page"] { background: #f59e0b; border-color: #f59e0b; color: #141417; }
-  @media (max-width: 600px) { .topnav { display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px; } .topnav a { padding: 8px 2px; font-size: 11.5px; } }
-  .stage { display: flex; justify-content: center; align-items: flex-start; gap: 24px; padding: 12px 15px; }
-  .stage > .card { min-width: 0; }
-  .side { display: none; position: sticky; top: 16px; width: 160px; flex: none; }
-  .banners { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 6px 0 24px; }
-  .top-ads { display: flex; justify-content: center; padding-top: 12px; }
-  .ad-slot { display: flex; justify-content: center; max-width: 100%; overflow: hidden; }
-  .ad-slot iframe { border: 0; display: block; }
-  .pc-only { display: none; }
-  @media (min-width: 768px) { .pc-only { display: flex; } .mobile-only { display: none; } }
-  @media (min-width: 1200px) { .side { display: block; } }
-  #adWall { position: fixed; inset: 0; z-index: 999999; background: rgba(10,10,12,0.96); display: none; align-items: center; justify-content: center; padding: 20px; }
-  #adWall.show { display: flex; }
-  #adWall div { background: #1f1f23; border: 1px solid #f59e0b; border-radius: 14px; padding: 26px; max-width: 380px; text-align: center; line-height: 1.6; }
-  .mini-btn { display: block; margin: 0 auto 10px; background: transparent; border: 1px solid #3f3f46; color: #a1a1aa; border-radius: 6px; padding: 4px 10px; font-size: 11.5px; cursor: pointer; }
-  .mini-btn:hover { border-color: #f59e0b; color: #f59e0b; }
-  .credit .mini-btn { display: inline-block; margin: 0 0 0 8px; }
+  .hero { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+  .box { background: var(--v-box); border: 1px solid var(--v-line); border-radius: 12px; padding: 16px; }
+  .brand { display: flex; gap: 16px; align-items: center; } .brand svg { flex: none; }
+  h1 { margin: 0; font-size: 26px; } h2 { font-size: 15px; color: var(--v-gold); margin: 22px 0 10px; }
+  #goldBig { font-size: 30px; font-weight: 800; color: var(--v-gold); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  a.box:hover { border-color: var(--v-gold); }
+  .item { display: flex; gap: 10px; align-items: center; } .item img { width: 52px; height: 52px; }
+  .line { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--v-mute); margin-top: 6px; }
+  .line b { color: var(--v-text); text-align: end; }
+  .tool { font-weight: 700; } .tool span { font-size: 22px; display: block; }
+  footer { text-align: center; color: var(--v-mute); font-size: 12px; margin-top: 24px; }
+  @media (max-width: 700px) { .hero { grid-template-columns: 1fr; } h1 { font-size: 21px; } }
 </style>
 </head>
 <body>
-<div id="app">
-<nav class="topnav" aria-label="Albion tools">
-  <a href="./" aria-current="page">Bulk Trade &amp; Loot</a>
-  <a href="refining.html">Refining</a>
-  <a href="crafting.html">Crafting</a>
-  <a href="black-market.html">Black Market</a>
-  <a href="farming.html">Island Farming</a>
-  <a href="fame.html">Fame &amp; Spec</a>
-</nav>
-
-<div class="top-ads">
-  <div class="ad-slot pc-only" data-key="d4f632f97da259185c339f909c1c4c8a" data-w="728" data-h="90" data-media="(min-width: 768px)" style="width:728px;height:90px"></div>
-  <div class="ad-slot mobile-only" data-key="b19e73e042942a19e51582d86ad1ee7b" data-w="320" data-h="50" data-media="(max-width: 767.98px)" style="width:320px;height:50px"></div>
-</div>
-<div class="stage">
-<aside class="side"><div class="ad-slot " data-key="0b38a767d179134f33b1b8643d402f2e" data-w="160" data-h="600" data-media="(min-width: 1200px)" style="width:160px;height:600px"></div></aside>
-<div class="card">
-  <h2>⚔️ Albion Silver Calculator</h2>
-  <button type="button" class="mini-btn" onclick="resetSettings()">↺ Reset Settings</button>
-  <div class="tabs">
-    <button id="tabTrade" class="tab-btn active" onclick="switchTab('trade')">Trade Calc</button>
-    <button id="tabSplit" class="tab-btn" onclick="switchTab('split')">Loot Split</button>
+<main id="page">
+  <div class="hero">
+    <div class="box brand"><span id="emblem"></span><div><h1>Albion Silver Vault</h1><div data-i18n="tagline"></div></div></div>
+    <div class="box"><div data-i18n="goldCard"></div><div id="goldBig">…</div><div id="goldChange"></div></div>
   </div>
-  <div id="tradeSection">
-    <div class="group">
-      <div class="label-row">
-        <label>Items / Amounts (supports +, -, k, m, b)</label>
-        <button class="clear-link" onclick="clearTrade()">Clear</button>
-      </div>
-      <input type="text" id="tradeInput" placeholder="550k + 1,2m + 340k" oninput="calcTrade()" onkeydown="handleEnter(event)" autofocus>
-    </div>
-    <div class="group">
-      <label>Adjustment (%)</label>
-      <div class="controls-row">
-        <div class="toggle-group">
-          <button id="minusBtn" class="toggle-btn active-minus" onclick="setMode('-')">-</button>
-          <button id="plusBtn" class="toggle-btn" onclick="setMode('+')">+</button>
-        </div>
-        <div class="percent-box">
-          <input type="number" id="tradePercent" value="10" step="0.5" min="0" oninput="calcTrade()">
-          <span class="percent-symbol">%</span>
-        </div>
-      </div>
-      <div class="presets">
-        <button class="preset-btn" onclick="setTradePercent(5)">5%</button>
-        <button class="preset-btn" onclick="setTradePercent(10)">10%</button>
-        <button class="preset-btn" onclick="setTradePercent(15)">15%</button>
-        <button class="preset-btn" onclick="setTradePercent(20)">20%</button>
-      </div>
-    </div>
-  </div>
-  <div id="splitSection" class="hidden">
-    <div class="group">
-      <div class="label-row">
-        <label>Total Loot Value (supports +, k, m, b)</label>
-        <button class="clear-link" onclick="clearSplit()">Clear</button>
-      </div>
-      <input type="text" id="lootInput" placeholder="e.g., 4.5m + 820k" oninput="calcSplit()" onkeydown="handleEnter(event)">
-    </div>
-    <div class="group two-col">
-      <div>
-        <label>Repair Cost</label>
-        <input type="text" id="repairInput" placeholder="e.g., 150k" oninput="calcSplit()" onkeydown="handleEnter(event)">
-      </div>
-      <div>
-        <label>Split Ways (Players)</label>
-        <input type="number" id="playersInput" value="5" min="1" oninput="calcSplit()" onkeydown="handleEnter(event)">
-      </div>
-    </div>
-    <div class="group">
-      <label>Guild Tax / Fee (%)</label>
-      <div class="percent-box" style="width: 100%;">
-        <input type="number" id="taxPercent" value="0" step="0.5" min="0" max="100" oninput="calcSplit()">
-        <span class="percent-symbol">%</span>
-      </div>
-    </div>
-  </div>
-  <div class="result-box">
-    <div class="sub-total" id="subTotalText">Raw Total: 0 Silver</div>
-    <div class="result-label" id="resultTitle">Final Net Amount</div>
-    <div class="result-value"><span id="resultText">0</span> <span class="silver-tag">Silver</span></div>
-  </div>
-  <button id="copyBtn" class="copy-btn" onclick="copyResult()">Copy Amount</button>
-  <div class="credit">Made by <span>Harb11</span> <button type="button" class="mini-btn" id="shareBtn" onclick="shareTool()">🔗 Share Tool</button></div>
-    <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid #2e2e34; font-size: 12px; color: #a1a1aa; line-height: 1.6; text-align: left;">
-  <h3 style="font-size: 13px; color: #f59e0b; margin: 0 0 6px 0;">About Albion Silver & Loot Split Calculator</h3>
-  <p style="margin: 0 0 8px 0;">
-    A fast, free <strong>Albion Online calculator</strong> designed for guild leaders, party callers, and market traders. Calculate bulk player-to-player trade margins, deduct percentages, and split party dungeon or PvP loot fairly in seconds.
-  </p>
-  <p style="margin: 0;">
-    <strong>Features:</strong> Supports quick number shortcuts (<strong>k, m, b</strong>), automatic repair cost deduction, customizable <strong>guild tax</strong> rates, and one-click silver copying.
-  </p>
-</div>
-
-</div>
-<aside class="side"><div class="ad-slot " data-key="7b0d60edc437c007793b96d164c8ea00" data-w="160" data-h="300" data-media="(min-width: 1200px)" style="width:160px;height:300px"></div></aside>
-</div>
-<div class="banners">
-  <div class="ad-slot pc-only" data-key="39c078e2312d364e84224fc845286f9d" data-w="468" data-h="60" data-media="(min-width: 768px)" style="width:468px;height:60px"></div>
-  <div class="ad-slot " data-key="b55bd51f00e52a051276033a131c4af0" data-w="300" data-h="250" data-media="all" style="width:300px;height:250px"></div>
-</div>
-</div>
-
-<div id="adWall" role="alertdialog" aria-modal="true" aria-labelledby="wallTitle">
-  <div>
-    <h2 id="wallTitle">Ad blocker detected</h2>
-    <p>This tool is free and supported by ads. Please disable your ad blocker for this site, then refresh the page.</p>
-    <button class="copy-btn" onclick="location.reload()">Refresh Page</button>
-  </div>
-</div>
+  <h2 data-i18n="highlights"></h2>
+  <div class="grid" id="market"></div>
+  <h2 data-i18n="allTools"></h2>
+  <div class="grid" id="tools"></div>
+  <footer>Made by Harb11 · Market data: Albion Online Data Project · Fan-made, not affiliated with Sandbox Interactive</footer>
+</main>
+<script src="layout.js"></script>
 <script>
-  let activeTab = 'trade', tradeMode = '-', finalValue = 0;
-  function switchTab(tab) {
-    activeTab = tab;
-    document.getElementById('tabTrade').className = tab === 'trade' ? 'tab-btn active' : 'tab-btn';
-    document.getElementById('tabSplit').className = tab === 'split' ? 'tab-btn active' : 'tab-btn';
-    document.getElementById('tradeSection').className = tab === 'trade' ? '' : 'hidden';
-    document.getElementById('splitSection').className = tab === 'split' ? '' : 'hidden';
-    document.getElementById('resultTitle').innerText = tab === 'trade' ? 'Final Net Amount' : 'Each Player Gets';
-    tab === 'trade' ? calcTrade() : calcSplit();
-  }
-  function setMode(mode) {
-    tradeMode = mode;
-    document.getElementById('minusBtn').className = mode === '-' ? 'toggle-btn active-minus' : 'toggle-btn';
-    document.getElementById('plusBtn').className = mode === '+' ? 'toggle-btn active-plus' : 'toggle-btn';
-    calcTrade();
-  }
-  function setTradePercent(val) { document.getElementById('tradePercent').value = val; calcTrade(); }
-  function clearTrade() { const el = document.getElementById('tradeInput'); el.value = ''; el.focus(); calcTrade(); }
-  function clearSplit() { document.getElementById('lootInput').value = ''; document.getElementById('repairInput').value = ''; document.getElementById('lootInput').focus(); calcSplit(); }
-  // "1,234,567" and "550,000" are thousands; "1,2m" and "1,250m" are decimals
-  function parseNumber(token, hasSuffix) {
-    const sign = token[0] === '-' ? -1 : 1;
-    let n = token.replace(/^[+-]/, '');
-    const commaGroups = /^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(n);
-    if (commaGroups && (!hasSuffix || n.split(',').length > 2 || n.includes('.'))) n = n.replace(/,/g, '');
-    else if (/^[1-9]\d{0,2}(\.\d{3}){2,}(,\d+)?$/.test(n)) n = n.replace(/\./g, '').replace(',', '.');
-    else n = n.replace(/,/g, '.');
-    return sign * parseFloat(n);
-  }
-  function parseExpression(expr) {
-    if (!expr) return 0;
-    const cleaned = expr.toString().toLowerCase().replace(/\s+/g, '');
-    const tokens = cleaned.match(/[+-]?[^+-]+/g);
-    if (!tokens) return 0;
-    let total = 0;
-    for (let token of tokens) {
-      let mult = 1;
-      if (token.endsWith('k')) { mult = 1e3; token = token.slice(0, -1); }
-      else if (token.endsWith('m')) { mult = 1e6; token = token.slice(0, -1); }
-      else if (token.endsWith('b')) { mult = 1e9; token = token.slice(0, -1); }
-      const num = parseNumber(token, mult > 1);
-      if (!isNaN(num)) total += num * mult;
-    }
-    return total;
-  }
-  function calcTrade() {
-    const raw = parseExpression(document.getElementById('tradeInput').value);
-    const pct = parseFloat(document.getElementById('tradePercent').value) || 0;
-    finalValue = Math.round(raw * (tradeMode === '-' ? (1 - pct / 100) : (1 + pct / 100)));
-    document.getElementById('subTotalText').innerText = 'Raw Total: ' + Math.round(raw).toLocaleString('en-US') + ' Silver';
-    document.getElementById('resultText').innerText = finalValue.toLocaleString('en-US');
-  }
-  function calcSplit() {
-    const loot = parseExpression(document.getElementById('lootInput').value);
-    const repair = parseExpression(document.getElementById('repairInput').value);
-    const players = Math.max(1, parseInt(document.getElementById('playersInput').value) || 1);
-    const tax = parseFloat(document.getElementById('taxPercent').value) || 0;
-    const afterTax = Math.max(0, loot - repair) * (1 - tax / 100);
-    finalValue = Math.round(afterTax / players);
-    document.getElementById('subTotalText').innerText = 'Net Pool: ' + Math.round(afterTax).toLocaleString('en-US') + ' Silver';
-    document.getElementById('resultText').innerText = finalValue.toLocaleString('en-US');
-  }
-  function handleEnter(e) { if (e.key === 'Enter') copyResult(); }
-  function copyResult() {
-    const formatted = finalValue.toLocaleString('en-US');
-    navigator.clipboard.writeText(formatted).then(() => {
-      const btn = document.getElementById('copyBtn');
-      btn.innerText = 'Copied: ' + formatted;
-      btn.classList.add('copied');
-      setTimeout(() => { btn.innerText = 'Copy Amount'; btn.classList.remove('copied'); }, 1500);
-    });
-  }
-</script>
-<script>
-  // Each ad runs in its own iframe, so every atOptions stays separate.
-  // Only slots that fit the current screen are loaded, once.
-  const IS_CRAWLER = /Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|YandexBot/i.test(navigator.userAgent);
-  function showAdWall() {
-    if (!navigator.onLine || IS_CRAWLER) return; // offline or search crawler
-    document.getElementById('adWall').classList.add('show');
-    document.getElementById('app').inert = true;
-    document.documentElement.style.overflow = 'hidden';
-    document.querySelector('#adWall button').focus();
-  }
-  window.adFailed = showAdWall; // called when an ad script cannot load
+const ITEMS = [['T4_BAG','T4 Bag'],['T8_MOUNT_ARMORED_HORSE','T8 Armored Horse'],['T4_METALBAR','T4 Metal Bar'],['T4_PLANKS','T4 Planks'],['T4_LEATHER','T4 Leather'],['T4_CLOTH','T4 Cloth'],['T1_FISHCHOPPED','Chopped Fish'],['T6_2H_BOW','T6 Bow']];
+const CITIES = ['Caerleon','Bridgewatch','Fort Sterling','Lymhurst','Martlock','Thetford','Brecilien'];
+const $ = id => document.getElementById(id), num = n => n.toLocaleString('en-US');
+let rows = null, seq = 0;
+$('emblem').innerHTML = Vault.logo(92);
 
-  function loadAd(slot) {
-    const { key, w, h, media } = slot.dataset;
-    if (slot.firstChild || !matchMedia(media).matches) return;
-    const frame = document.createElement('iframe');
-    frame.title = 'Advertisement';
-    frame.width = w; frame.height = h;
-    frame.setAttribute('frameborder', '0');
-    frame.setAttribute('scrolling', 'no');
-    frame.srcdoc = `<body style="margin:0"><script>atOptions={'key':'${key}','format':'iframe','height':${h},'width':${w},'params':{}};<\/script>`
-      + `<script data-cfasync="false" src="https://bauval.org/22/${key}" onerror="parent.adFailed()"><\/script></body>`;
-    slot.appendChild(frame);
-  }
-  const slots = document.querySelectorAll('.ad-slot');
-  const loadAds = () => slots.forEach(loadAd);
-  ['(min-width: 768px)', '(min-width: 1200px)'].forEach(q => matchMedia(q).addEventListener('change', loadAds));
-  loadAds();
-
-  // Second check: blockers that hide ad elements instead of blocking the script
-  window.addEventListener('load', () => {
-    const bait = document.createElement('div');
-    bait.className = 'adsbox ad-banner adsbygoogle';
-    bait.style.cssText = 'position:absolute;left:-999px;width:10px;height:10px';
-    document.body.appendChild(bait);
-    setTimeout(() => {
-      const hidden = el => { const c = getComputedStyle(el); return c.display === 'none' || c.visibility === 'hidden'; };
-      const slotHidden = [...slots].some(el => matchMedia(el.dataset.media).matches && hidden(el));
-      if (hidden(bait) || slotHidden) showAdWall();
-      bait.remove();
-    }, 2000);
-  });
+function drawMarket() {
+  $('market').innerHTML = ITEMS.map(([id, name]) => {
+    const mine = (rows || []).filter(r => r.item_id === id);
+    const sell = mine.filter(r => r.sell_price_min > 0).sort((a, b) => a.sell_price_min - b.sell_price_min)[0];
+    const buy = mine.filter(r => r.buy_price_max > 0).sort((a, b) => b.buy_price_max - a.buy_price_max)[0];
+    const line = (label, r, field) => `<div class="line"><span>${Vault.t(label)}</span><b>${r ? `${num(r[field])}<br><small>${r.city}</small>` : Vault.t(rows ? 'noData' : 'loading')}</b></div>`;
+    return `<a class="box" href="price-checker.html?item=${id}"><div class="item"><img src="https://render.albiononline.com/v1/item/${id}.png" alt="" onerror="this.style.visibility='hidden'"><b>${name}</b></div>${line('sell', sell, 'sell_price_min')}${line('buy', buy, 'buy_price_max')}</a>`;
+  }).join('');
+}
+function drawTools() {
+  $('tools').innerHTML = Vault.TOOLS.map(x => `<a class="box tool" href="${x[1]}"><span>${x[2]}</span>${Vault.toolName(x)}</a>`).join('');
+}
+function drawGold(g) {
+  $('goldBig').textContent = g ? num(g.price) : '—';
+  const c = g && g.change;
+  $('goldChange').className = c >= 0 ? 'up' : 'down';
+  $('goldChange').textContent = typeof c === 'number' ? `${c >= 0 ? '▲' : '▼'} ${Math.abs(c).toFixed(2)}% · ${Vault.t('change')}` : '';
+}
+function sync() {
+  const mine = ++seq; rows = null; drawMarket();
+  Vault.api(`prices/${ITEMS.map(i => i[0]).join(',')}.json?locations=${CITIES.map(encodeURIComponent).join(',')}&qualities=1`)
+    .then(r => { if (mine === seq) { rows = r; drawMarket(); } })
+    .catch(() => { if (mine === seq) { rows = []; drawMarket(); } });
+}
+document.addEventListener('vault:gold', e => drawGold(e.detail));
+document.addEventListener('vault:server', sync);
+document.addEventListener('vault:lang', () => { drawMarket(); drawTools(); drawGold(Vault.gold); });
+drawTools(); sync();
 </script>
-<script>
-  // Preferences only. The key is unique because all three tools share one domain.
-  const PREFS_KEY = 'harb11.trade.prefs';
-  const DEFAULTS = { tab: 'trade', mode: '-', percent: '10', tax: '0', players: '5' };
-  const field = id => document.getElementById(id);
-  function savePrefs() {
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ tab: activeTab, mode: tradeMode,
-        percent: field('tradePercent').value, tax: field('taxPercent').value, players: field('playersInput').value }));
-    } catch (e) { /* storage blocked: the calculator still works */ }
-  }
-  function applyPrefs(p) {
-    field('tradePercent').value = p.percent;
-    field('taxPercent').value = p.tax;
-    field('playersInput').value = p.players;
-    setMode(p.mode === '+' ? '+' : '-');
-    switchTab(p.tab === 'split' ? 'split' : 'trade');
-  }
-  function resetSettings() { applyPrefs(DEFAULTS); savePrefs(); }
-  try { applyPrefs({ ...DEFAULTS, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }); } catch (e) {}
-  // save after the calculator's own handlers have run
-  const card = document.querySelector('.card');
-  card.addEventListener('click', savePrefs);
-  card.addEventListener('input', savePrefs);
-
-  function shareTool() {
-    const url = location.origin + location.pathname, btn = field('shareBtn');
-    const done = () => { btn.textContent = '✅ Link Copied!'; setTimeout(() => btn.textContent = '🔗 Share Tool', 1500); };
-    const manual = () => prompt('Copy this link:', url);
-    navigator.clipboard ? navigator.clipboard.writeText(url).then(done, manual) : manual();
-  }
-</script>
-<script data-cfasync="false" src="https://bauval.org/14/f7c232f977a65376d008a1d44b59db50" onerror="adFailed()"></script>
 </body>
 </html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Albion Trade Route & Teleport Cost Calculator – Albion Silver Vault</title>
+<meta name="description" content="Round-trip Albion Online city trade calculator with live prices, market tax and luggage teleport costs.">
+<meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/trade-routes.html">
+</head>
+<body>
+<main id="page">
+<div class="box"><h1>🧭 Trade Routes</h1><div class="note">Type the teleport fee the travel window shows for your load. Travelling on foot? Leave it at 0 and weigh the risk.</div></div>
+<div id="app"></div>
+</main>
+<script src="layout.js"></script>
+<script src="tools.js"></script>
+<script>
+const { $, num, val } = T;
+
+const GOODS = [...Object.entries(T.RES).flatMap(([k, n]) => [4,5,6,7,8].map(t => [`T${t}_${k}`, `T${t} ${n}`])), ...[4,5,6,7,8].flatMap(t => T.GEAR.map(g => [`T${t}_${g.id}`, `T${t} ${g.n}`]))];
+const leg = (n, key, item, qty) => `<div class="box"><h1 data-i18n="${key}"></h1><div class="form">${T.sel('item' + n,'item',GOODS,item)}${T.input('qty' + n,'qty',qty)}${T.input('buy' + n,'price',0,false,'↓')}${T.input('sell' + n,'price',0,false,'↑')}${T.input('tp' + n,'fee',0,true,'(teleport)')}</div></div>`;
+T.start('routes', `<div class="box form">${T.sel('a','from',T.CITIES,'Martlock')}${T.sel('b','to',T.CITIES,'Lymhurst')}${T.sel('how','price',[['order','Sell order'],['instant','Instant sale']])}${T.sel('premium','premium',[[1,'✔'],[0,'✘']],1,false)}</div>${leg(1,'outbound','T4_METALBAR',100)}${leg(2,'back','T4_PLANKS',100)}<div class="box" id="out"></div>`, {
+  async load() {
+    ['buy1','sell1','buy2','sell2'].forEach(i => $(i).value = 0);
+    const a = $('a').value, b = $('b').value, i = $('item1').value, j = $('item2').value, field = $('how').value === 'instant' ? 'buy_price_max' : 'sell_price_min';
+    const p = await T.prices([i, j], [a, b]); if (p) { $('buy1').value = p(i, a); $('sell1').value = p(i, b, field); $('buy2').value = p(j, b); $('sell2').value = p(j, a, field); }
+  },
+  calc() {
+    const fees = T.tax() + ($('how').value === 'order' ? .025 : 0);
+    const one = n => { const q = val('qty' + n), cost = q * val('buy' + n), sales = q * val('sell' + n); return { cost: cost + val('tp' + n), net: sales * (1 - fees) - cost - val('tp' + n) }; };
+    const x = one(1), y = one(2);
+    $('out').innerHTML = T.rows([[`${$('a').value} → ${$('b').value}`, num(x.net)], [`${$('b').value} → ${$('a').value}`, num(y.net)], ['ROI', x.cost + y.cost ? ((x.net + y.net) / (x.cost + y.cost) * 100).toFixed(1) + '%' : '—']]) + T.total('profit', x.net + y.net) + (['buy1','sell1','buy2','sell2'].some(i => !val(i)) ? '<p class="note">⚠️ A price is missing.</p>' : '');
+  } });
+</script>
+</body>
+</html>

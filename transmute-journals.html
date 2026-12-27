@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Albion Transmutation & Laborer Journal Calculator – Albion Silver Vault</title>
+<meta name="description" content="Albion Online resource transmutation and laborer journal profit calculator with live prices.">
+<meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/transmute-journals.html">
+</head>
+<body>
+<main id="page">
+<div class="box"><h1>⚗️ Transmutation &amp; Journals</h1><div class="note">Transmutation changes over time: check the input amount and silver fee in game. This assumes one resource in per resource out.</div></div>
+<div id="app"></div>
+</main>
+<script src="layout.js"></script>
+<script src="tools.js"></script>
+<script>
+const { $, num, val } = T;
+
+const RAW = ['ORE','WOOD','HIDE','FIBER','ROCK'].map(k => [k, T.RES[k]]);
+const J = [['WARRIOR','Blacksmith',1],['HUNTER','Fletcher',1],['MAGE','Imbuer',1],['TOOLMAKER','Tinker',1],['ORE','Prospector'],['WOOD','Lumberjack'],['FIBER','Cropper'],['HIDE','Gamekeeper'],['STONE','Stonecutter']];
+T.start('transmute', `<div class="box"><h1 data-i18n="transmute"></h1><div class="form">${T.sel('res','item',RAW)}${T.sel('tier','tier',[4,5,6,7,8])}${T.sel('e','from',[0,1,2,3].map(x => [x,'.' + x]))}${T.sel('up','to',[['tier','+1 Tier'],['ench','+1 Enchantment']])}${T.sel('city','city',T.CITIES,'Martlock')}${T.sel('premium','premium',[[1,'✔'],[0,'✘']],1,false)}${T.input('n','qty',100)}${T.input('fee','fee',0)}${T.input('in','price',0,false,'↓')}${T.input('out1','price',0,false,'↑')}</div><div id="out"></div></div>
+<div class="box"><h1 data-i18n="journal"></h1><div class="form">${T.sel('j','journal',J.map(x => [x[0], x[1]]))}${T.sel('jt','tier',[4,5,6,7,8])}${T.input('jn','qty',10)}${T.input('empty','price',0,false,'Empty')}${T.input('full','price',0,false,'Full')}</div><div id="jout"></div></div>`, {
+  async load() {
+    ['in','out1','empty','full'].forEach(i => $(i).value = 0);
+    const r = $('res').value, t = +$('tier').value, e = +$('e').value, c = $('city').value, byTier = $('up').value === 'tier';
+    const target = byTier ? t + 1 : t, te = byTier ? e : e + 1;
+    const ids = [T.rid(t, r, e), T.rid(target, r, te), `T${$('jt').value}_JOURNAL_${$('j').value}_EMPTY`, `T${$('jt').value}_JOURNAL_${$('j').value}_FULL`];
+    const p = await T.prices(ids, [c]); if (p) ['in','out1','empty','full'].forEach((f, i) => $(f).value = target > 8 && f === 'out1' ? 0 : p(ids[i], c));
+  },
+  calc() {
+    const keep = 1 - T.tax() - .025, n = val('n'), t = +$('tier').value, e = +$('e').value;
+    const bad = ($('up').value === 'tier' && t === 8) || ($('up').value === 'ench' && e >= ($('res').value === 'ROCK' ? 3 : 4));
+    const profit = n * (val('out1') * keep - val('in') - val('fee'));
+    $('out').innerHTML = bad ? '<p class="note">⚠️ This resource cannot be upgraded further.</p>' : T.total('profit', profit) + (!val('in') || !val('out1') || !val('fee') ? '<p class="note">⚠️ Enter both prices and the silver fee per unit shown at the transmuter.</p>' : '');
+    const crafting = J.find(x => x[0] === $('j').value)[2], cap = (crafting ? [3600,7200,14400,28380,58590] : [1800,3600,7200,14400,28800])[+$('jt').value - 4];
+    const each = val('full') * keep - val('empty');
+    $('jout').innerHTML = T.rows([['Fame to fill one', num(cap)], ['Profit per journal', num(each)]]) + T.total('profit', each * val('jn'));
+  } });
+</script>
+</body>
+</html>

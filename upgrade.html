@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Albion Enchantment Upgrade Calculator – Albion Silver Vault</title>
+<meta name="description" content="Compare enchanting .0 gear with runes, souls and relics against buying .1, .2 or .3 directly, with live Albion prices.">
+<meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/upgrade.html">
+</head>
+<body>
+<main id="page">
+<div class="box"><h1>✨ Enchantment Upgrade</h1><div class="note">Each step costs 12× the item’s crafting materials: 96, 192, 288 or 384 by slot.</div></div>
+<div id="app"></div>
+</main>
+<script src="layout.js"></script>
+<script src="tools.js"></script>
+<script>
+const { $, num, val } = T;
+
+const MATS = ['RUNE','SOUL','RELIC'];
+T.start('upgrade', `<div class="box form">${T.sel('item','item',T.GEAR.map(g => [g.id, g.n]))}${T.sel('tier','tier',[4,5,6,7,8])}${T.sel('e','target',[[1,'.1'],[2,'.2'],[3,'.3']])}${T.sel('city','city',T.CITIES,'Martlock')}${T.sel('premium','premium',[[1,'✔'],[0,'✘']],1,false)}</div>
+<div class="box form">${T.input('p0','price',0,false,'.0')}${T.input('p1','price',0,false,'Rune')}${T.input('p2','price',0,false,'Soul')}${T.input('p3','price',0,false,'Relic')}${T.input('pt','price',0,false,'Target')}</div><div class="box" id="out"></div>`, {
+  async load() {
+    ['p0','p1','p2','p3','pt'].forEach(i => $(i).value = 0);
+    const t = $('tier').value, base = $('item').value, city = $('city').value, ids = [T.gid(t, base), ...MATS.map(m => `T${t}_${m}`), T.gid(t, base, +$('e').value)];
+    const p = await T.prices(ids, [city]); if (p) ['p0','p1','p2','p3','pt'].forEach((f, i) => $(f).value = p(ids[i], city));
+  },
+  calc() {
+    const count = T.GEAR.find(g => g.id === $('item').value).mats.reduce((a, m) => a + m.q, 0) * 12, e = +$('e').value;
+    const steps = MATS.slice(0, e).map((m, i) => [`${count}× ${m[0] + m.slice(1).toLowerCase()}`, count * val('p' + (i + 1))]);
+    const cost = val('p0') + steps.reduce((a, s) => a + s[1], 0), missing = !val('p0') || !val('pt') || steps.some(s => !s[1]);
+    $('out').innerHTML = T.rows([['.0', num(val('p0'))], ...steps.map(([a, b]) => [a, num(b)]), ['Enchant it yourself', `<b>${num(cost)}</b>`], [`Buy .${e} directly`, `<b>${num(val('pt'))}</b>`]])
+      + (missing ? '<p class="note">⚠️ Fill in every price to compare.</p>' : `<div class="big up">${cost < val('pt') ? '✨ Enchant' : '🛒 Buy'} · ${num(Math.abs(val('pt') - cost))} Silver saved</div>` + T.rows([['Enchant and sell at the target price (after tax and setup fee)', num(val('pt') * (1 - T.tax() - .025) - cost)]]));
+  } });
+</script>
+</body>
+</html>

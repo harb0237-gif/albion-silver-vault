@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Albion Online Live Price Checker (All Cities) – Albion Silver Vault</title>
+<meta name="description" content="Compare live Albion Online sell orders and buy orders for weapons, armor, mounts, resources, food, potions and journals across all seven cities on EU, Americas and Asia.">
+<meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/price-checker.html">
+<style>
+  .box { background: var(--v-box); border: 1px solid var(--v-line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 0 0 10px; }
+  .field { width: 100%; background: var(--v-card); color: var(--v-text); border: 1px solid var(--v-line); border-radius: 8px; padding: 9px 10px; font: inherit; }
+  .find { position: relative; } #list { display: none; position: absolute; inset-inline: 0; top: calc(100% + 4px); z-index: 20; max-height: 330px; overflow-y: auto; background: var(--v-card); border: 1px solid var(--v-gold); border-radius: 8px; }
+  #list.open { display: block; }
+  #list button { display: flex; gap: 8px; align-items: center; width: 100%; background: none; border: 0; color: inherit; font: inherit; padding: 5px 10px; text-align: start; cursor: pointer; }
+  #list button:hover, #list button:focus { background: var(--v-gold); color: #121316; } #list img { width: 32px; height: 32px; }
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; } label { font-size: 12px; color: var(--v-mute); }
+  .head { display: flex; gap: 12px; align-items: center; } .head img { width: 72px; height: 72px; } .head b { font-size: 17px; display: block; }
+  .best { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; } .best .box { margin: 0; } .best strong { display: block; font-size: 22px; }
+  table { width: 100%; border-collapse: collapse; } th, td { padding: 8px 6px; border-bottom: 1px solid var(--v-line); text-align: end; vertical-align: top; }
+  th:first-child, td:first-child { text-align: start; } th { font-size: 12px; color: var(--v-mute); } td small { display: block; font-size: 11px; color: var(--v-mute); }
+  td.low { background: rgba(34,197,94,.15); } td.high { background: rgba(245,158,11,.18); }
+  @media (max-width: 480px) { th, td { padding: 6px 3px; font-size: 12px; } .best { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main id="page">
+  <div class="box">
+    <h1 data-i18n="pcTitle"></h1>
+    <div class="find"><input id="q" class="field" type="search" autocomplete="off"><div id="list"></div></div>
+    <div class="opts">
+      <label><span data-i18n="tier"></span><select id="tier" class="field"></select></label>
+      <label><span data-i18n="ench"></span><select id="ench" class="field"></select></label>
+      <label><span data-i18n="quality"></span><select id="quality" class="field"><option value="1">Normal</option><option value="2">Good</option><option value="3">Outstanding</option><option value="4">Excellent</option><option value="5">Masterpiece</option></select></label>
+    </div>
+  </div>
+  <div class="box head"><img id="icon" alt=""><div><b id="name"></b><span id="status"></span></div><button id="refresh" class="vbtn" style="margin-inline-start:auto" aria-label="Refresh">🔄</button></div>
+  <div class="best">
+    <div class="box"><span data-i18n="cheapest"></span><strong id="lowPrice" class="up">—</strong><span id="lowCity"></span></div>
+    <div class="box"><span data-i18n="highest"></span><strong id="highPrice" style="color:var(--v-gold)">—</strong><span id="highCity"></span></div>
+  </div>
+  <div class="box"><table><thead><tr><th data-i18n="city"></th><th data-i18n="sellOrder"></th><th data-i18n="buyOrder"></th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+<script src="layout.js"></script>
+<script>
+Object.assign(Vault.STR, {
+  pcTitle: ['Live Price Checker','فاحص الأسعار المباشر','Цены в реальном времени','Live-Preischecker','Prix en direct','Precios en vivo','Preços ao vivo'],
+  findItem: ['Type an item name','اكتب اسم العنصر','Название предмета','Itemname eingeben','Nom de l’objet','Nombre del objeto','Nome do item'],
+  tier: ['Tier','المستوى','Тир','Stufe','Niveau','Nivel','Nível'],
+  ench: ['Enchantment','التعزيز','Чары','Verzauberung','Enchantement','Encantamiento','Encantamento'],
+  quality: ['Quality','الجودة','Качество','Qualität','Qualité','Calidad','Qualidade'],
+  city: ['City','المدينة','Город','Stadt','Ville','Ciudad','Cidade'],
+  sellOrder: ['Sell order','عرض البيع','Ордер продажи','Verkaufsangebot','Ordre de vente','Orden de venta','Ordem de venda'],
+  buyOrder: ['Buy order','طلب الشراء','Ордер покупки','Kaufgesuch','Ordre d’achat','Orden de compra','Ordem de compra'],
+  cheapest: ['Cheapest place to buy','أرخص مكان للشراء','Дешевле всего купить','Am günstigsten kaufen','Acheter au moins cher','Comprar más barato','Comprar mais barato'],
+  highest: ['Best place to sell instantly','أفضل مكان للبيع الفوري','Выгоднее всего продать сразу','Bester Sofortverkauf','Meilleure vente immédiate','Mejor venta inmediata','Melhor venda imediata']
+});
+const $ = id => document.getElementById(id), num = n => n.toLocaleString('en-US');
+const CITIES = ['Caerleon','Bridgewatch','Fort Sterling','Lymhurst','Martlock','Thetford','Brecilien'];
+// catalog: [base id, name, tiers, type]  g=gear r=resource m=mount c=consumable n=plain
+const ITEMS = [], add = (tiers, type, list) => list.split(';').forEach(x => { const [id, n] = x.split(':'); ITEMS.push({ id, n, tiers: [...tiers].map(Number), type }); });
+add('45678','g','MAIN_SWORD:Broadsword;2H_CLAYMORE:Claymore;2H_DUALSWORD:Dual Swords;MAIN_SCIMITAR_MORGANA:Clarent Blade;2H_CLEAVER_HELL:Carving Sword;MAIN_AXE:Battleaxe;2H_AXE:Greataxe;2H_HALBERD:Halberd;2H_DUALAXE_KEEPER:Bear Paws;2H_AXE_AVALON:Realmbreaker;MAIN_MACE:Mace;2H_MACE:Heavy Mace;2H_DUALMACE_AVALON:Oathkeepers;MAIN_HAMMER:Hammer;2H_HAMMER:Great Hammer;2H_RAM_KEEPER:Grovekeeper;2H_BOW:Bow;2H_WARBOW:Warbow;2H_LONGBOW:Longbow;2H_BOW_HELL:Wailing Bow;2H_BOW_KEEPER:Bow of Badon;MAIN_1HCROSSBOW:Light Crossbow;2H_CROSSBOW:Crossbow;MAIN_DAGGER:Dagger;2H_DAGGERPAIR:Dagger Pair;MAIN_RAPIER_MORGANA:Bloodletter;2H_CLAWPAIR:Claws;MAIN_SPEAR:Spear;2H_SPEAR:Pike;2H_GLAIVE:Glaive;2H_QUARTERSTAFF:Quarterstaff;2H_DOUBLEBLADEDSTAFF:Double Bladed Staff;2H_COMBATSTAFF_MORGANA:Black Monk Stave;MAIN_FIRESTAFF:Fire Staff;2H_INFERNOSTAFF:Infernal Staff;MAIN_FROSTSTAFF:Frost Staff;2H_GLACIALSTAFF:Glacial Staff;2H_ICECRYSTAL_UNDEAD:Permafrost Prism;MAIN_ARCANESTAFF:Arcane Staff;2H_ENIGMATICSTAFF:Enigmatic Staff;2H_ENIGMATICORB_MORGANA:Malevolent Locus;MAIN_CURSEDSTAFF:Cursed Staff;2H_DEMONICSTAFF:Demonic Staff;MAIN_HOLYSTAFF:Holy Staff;2H_HOLYSTAFF:Great Holy Staff;MAIN_HOLYSTAFF_AVALON:Hallowfall;MAIN_NATURESTAFF:Nature Staff;2H_WILDSTAFF:Wild Staff;2H_KNUCKLES_SET1:Brawler Gloves;OFF_SHIELD:Shield;OFF_BOOK:Tome of Spells;OFF_TORCH:Torch;BAG:Bag;CAPE:Cape');
+[['PLATE',['Soldier','Knight','Guardian']],['LEATHER',['Mercenary','Hunter','Assassin']],['CLOTH',['Scholar','Cleric','Mage']]].forEach(([k, names]) => [['HEAD', k === 'PLATE' ? 'Helmet' : k === 'LEATHER' ? 'Hood' : 'Cowl'], ['ARMOR', k === 'PLATE' ? 'Armor' : k === 'LEATHER' ? 'Jacket' : 'Robe'], ['SHOES', k === 'PLATE' ? 'Boots' : k === 'LEATHER' ? 'Shoes' : 'Sandals']].forEach(([slot, word]) => names.forEach((n, i) => add('45678','g',`${slot}_${k}_SET${i + 1}:${n} ${word}`))));
+add('345678','m','MOUNT_HORSE:Riding Horse;MOUNT_OX:Transport Ox'); add('5678','m','MOUNT_ARMORED_HORSE:Armored Horse');
+add('4','m','MOUNT_GIANTSTAG:Giant Stag'); add('6','m','MOUNT_GIANTSTAG_MOOSE:Moose;MOUNT_DIREWOLF:Direwolf'); add('7','m','MOUNT_DIREBOAR:Direboar;MOUNT_SWAMPDRAGON:Swamp Dragon'); add('8','m','MOUNT_DIREBEAR:Direbear');
+add('45678','r','ORE:Ore;WOOD:Logs;FIBER:Fiber;HIDE:Hide;ROCK:Stone;METALBAR:Metal Bar;PLANKS:Planks;CLOTH:Cloth;LEATHER:Leather');
+add('1','n','FISHCHOPPED:Chopped Fish');
+add('246','c','POTION_HEAL:Healing Potion;POTION_ENERGY:Energy Potion'); add('357','c','POTION_STONESKIN:Resistance Potion;POTION_REVIVE:Gigantify Potion;POTION_STICKY:Sticky Potion;MEAL_OMELETTE:Omelette;MEAL_PIE:Pie;MEAL_ROAST:Roast'); add('468','c','MEAL_STEW:Stew;MEAL_SANDWICH:Sandwich'); add('246','c','MEAL_SALAD:Salad'); add('135','c','MEAL_SOUP:Soup');
+[['WARRIOR','Blacksmith'],['HUNTER','Fletcher'],['MAGE','Imbuer'],['TOOLMAKER','Tinker'],['ORE','Prospector'],['WOOD','Lumberjack'],['FIBER','Cropper'],['HIDE','Gamekeeper'],['STONE','Stonecutter']].forEach(([k, n]) => add('45678','n',`JOURNAL_${k}_EMPTY:${n} Journal (Empty);JOURNAL_${k}_FULL:${n} Journal (Full)`));
+
+let item, seq = 0, data = null;
+const enchants = () => { const t = +$('tier').value; if (item.type === 'g') return [0,1,2,3,4]; if (item.type === 'c') return [0,1,2,3]; if (item.type === 'r' && t >= 4) return item.id === 'ROCK' ? [0,1,2,3] : [0,1,2,3,4]; return [0]; };
+const fullId = () => { const e = +$('ench').value; return `T${$('tier').value}_${item.id}${e ? (item.type === 'r' ? `_LEVEL${e}@${e}` : `@${e}`) : ''}`; };
+const icon = id => `https://render.albiononline.com/v1/item/${id}.png`;
+function setOptions(el, values, keep, label) {
+  el.innerHTML = values.map(v => `<option value="${v}">${label}${v}</option>`).join('');
+  el.value = values.includes(keep) ? keep : values[0];
+}
+function choose(next, tier, ench) {
+  item = next;
+  setOptions($('tier'), item.tiers, tier ?? +$('tier').value, 'T');
+  setOptions($('ench'), enchants(), ench ?? +$('ench').value, '.');
+  const hasQuality = item.type === 'g' || item.type === 'm';
+  $('quality').disabled = !hasQuality; if (!hasQuality) $('quality').value = 1;
+  $('q').value = ''; $('list').classList.remove('open');
+  load();
+}
+function load() {
+  const mine = ++seq, id = fullId(), q = $('quality').value;
+  data = null; draw();
+  history.replaceState(null, '', `?item=${encodeURIComponent(id)}&quality=${q}`);
+  Vault.api(`prices/${id}.json?locations=${CITIES.map(encodeURIComponent).join(',')}&qualities=${q}`)
+    .then(rows => { if (mine === seq) { data = rows; draw(); } })
+    .catch(() => { if (mine === seq) { data = false; draw(); } });
+}
+function ago(date) {
+  if (!date || date.startsWith('0001')) return '';
+  const min = Math.max(0, Math.round((Date.now() - Date.parse(date + 'Z')) / 6e4));
+  const f = new Intl.RelativeTimeFormat(Vault.lang, { numeric: 'auto' });
+  return (min < 60 ? f.format(-min, 'minute') : min < 2880 ? f.format(-Math.round(min / 60), 'hour') : f.format(-Math.round(min / 1440), 'day')) + (min > 1440 ? ' ⚠️' : '');
+}
+function draw() {
+  const id = fullId();
+  $('name').textContent = `T${$('tier').value}.${$('ench').value} ${item.n}`;
+  $('icon').style.visibility = 'visible'; $('icon').onerror = () => $('icon').style.visibility = 'hidden'; $('icon').src = icon(id);
+  $('status').textContent = data === null ? Vault.t('loading') : data && data.length ? '' : Vault.t('noData');
+  const rows = CITIES.map(city => ({ city, ...((data || []).find(r => r.city === city) || {}) }));
+  const low = rows.filter(r => r.sell_price_min > 0).sort((a, b) => a.sell_price_min - b.sell_price_min)[0];
+  const high = rows.filter(r => r.buy_price_max > 0).sort((a, b) => b.buy_price_max - a.buy_price_max)[0];
+  $('lowPrice').textContent = low ? num(low.sell_price_min) : '—'; $('lowCity').textContent = low ? low.city : '';
+  $('highPrice').textContent = high ? num(high.buy_price_max) : '—'; $('highCity').textContent = high ? high.city : '';
+  const cell = (price, date, cls) => `<td class="${cls}">${price > 0 ? `${num(price)}<small>${ago(date)}</small>` : '—'}</td>`;
+  $('rows').innerHTML = rows.map(r => `<tr><td>${r.city}</td>${cell(r.sell_price_min, r.sell_price_min_date, low && r.city === low.city ? 'low' : '')}${cell(r.buy_price_max, r.buy_price_max_date, high && r.city === high.city ? 'high' : '')}</tr>`).join('');
+}
+const matches = text => { const words = text.toLowerCase().split(/\s+/).filter(Boolean); return ITEMS.filter(x => words.every(w => x.n.toLowerCase().includes(w))); };
+function suggest() {
+  const hits = $('q').value.trim() ? matches($('q').value).slice(0, 40) : ITEMS.slice(0, 40);
+  $('list').innerHTML = hits.map(x => `<button type="button" data-id="${x.id}"><img loading="lazy" src="${icon(`T${x.tiers[0]}_${x.id}`)}" alt="" onerror="this.style.visibility='hidden'">${x.n}</button>`).join('') || `<button type="button">${Vault.t('noData')}</button>`;
+  $('list').classList.add('open');
+}
+$('q').oninput = $('q').onfocus = suggest;
+$('q').onkeydown = e => { if (e.key === 'Enter') $('list').querySelector('[data-id]')?.click(); if (e.key === 'Escape') $('list').classList.remove('open'); };
+$('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) choose(ITEMS.find(x => x.id === b.dataset.id)); };
+document.addEventListener('click', e => { if (!e.target.closest('.find')) $('list').classList.remove('open'); });
+$('tier').onchange = () => { setOptions($('ench'), enchants(), +$('ench').value, '.'); load(); };
+$('ench').onchange = $('quality').onchange = $('refresh').onclick = load;
+const texts = () => { $('q').placeholder = Vault.t('findItem'); };
+document.addEventListener('vault:server', load);
+document.addEventListener('vault:lang', () => { texts(); draw(); });
+
+// open from ?item=FULL_ID (homepage cards) or ?q=name (header search)
+Vault.apply(); texts();
+const params = new URLSearchParams(location.search);
+const parts = (params.get('item') || '').match(/^T(\d)_(.+?)(?:_LEVEL\d)?(?:@(\d))?$/);
+const wanted = parts && ITEMS.find(x => x.id === parts[2]);
+if (params.get('quality') >= 1 && params.get('quality') <= 5) $('quality').value = params.get('quality');
+if (wanted) choose(wanted, +parts[1], +(parts[3] || 0));
+else {
+  const found = params.get('q') ? matches(params.get('q')) : [];
+  choose(found[0] || ITEMS.find(x => x.id === 'BAG'), 4, 0);
+  if (params.get('q')) { $('q').value = params.get('q'); suggest(); }
+}
+</script>
+</body>
+</html>
