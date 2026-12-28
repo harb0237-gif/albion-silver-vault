@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/36700311/README.md)
+[README.md](https://harb0237-gif.github.io/albion-silver-vault/)
 # ⚔️ Albion Online Trade & Loot Split Calculator
 
 A fast, lightweight, and mobile-friendly Silver calculator built for **Albion Online** player-to-player trading and party loot splits.
