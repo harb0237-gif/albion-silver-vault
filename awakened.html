@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Albion Awakened Weapon Price Calculator – Albion Silver Vault</title>
+<meta name="description" content="Estimate a fair price for an Albion Online awakened weapon from the live .4 market price, attunement spent and traits.">
+<meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/awakened.html">
+</head>
+<body>
+<main id="page">
+<div class="box"><h1>🔮 Awakened Weapon Fair Price</h1><div class="note">An estimate built from costs and your trait grades. It is not market data: awakened weapons are one of a kind.</div></div>
+<div id="app">Loading weapons…</div>
+</main>
+<script src="layout.js"></script>
+<script src="tools.js"></script>
+<script src="itemdb.js"></script>
+<script>
+const { $, num, val } = T;
+// trait: [name, highest value, default grade]
+const TRAITS = [['Ability Damage %',16.5,'S'],['Auto-Attack Damage %',24,'S'],['Auto-Attack Speed %',24,'S'],['Item Power',120,'S'],['Defense vs. All %',12.28,'S'],['Healing Dealt %',15,'S'],['Cast Time Reduction %',19.99,'A'],['Energy Cost Reduction %',24,'A'],['Max Health',556,'A'],['Life Steal %',10,'A'],['Crowd Control Duration %',32,'A'],['Attack Range %',20,'A'],['Resilience Penetration %',14,'A'],['Healing Received %',15,'B'],['Crowd Control Resistance',32.7,'B'],['Max Energy',163,'B'],['Mob Fame %',30,'B'],['Threat Generation %',1388,'B']];
+const WEIGHT = { S: 1, A: .6, B: .2 };
+const names = [['', '—'], ...TRAITS.map((t, i) => [i, t[0]])];
+const trait = n => `<div class="form">${T.sel('t' + n, 'Trait', names, '', false)}${T.input('v' + n, 'Rolled value', 0)}${T.sel('g' + n, 'Grade', ['S','A','B'], 'S', false)}</div>`;
+async function start() {
+  let weapons;
+  try { weapons = (await ItemDB.load()).filter(g => g.cat === 'Weapons' && g.v['4.4']).map(g => [g.base, ItemDB.title(g)]).sort((a, b) => a[1].localeCompare(b[1])); } catch (e) {}
+  if (!weapons?.length) weapons = T.GEAR.filter(g => /^(MAIN|2H)/.test(g.id)).map(g => [g.id, g.n]);
+  T.start('awakened', `<div class="box form">${T.sel('item','item',weapons)}${T.sel('tier','tier',[4,5,6,7,8],8)}${T.input('base','price',0,false,'(.4 weapon)')}</div>
+  <div class="box form">${T.input('awaken','fee',6000000,true,'(awakening)')}${T.input('points','Attunement points spent',0)}${T.input('rate','fee',33,true,'(per point)')}${T.input('reattune','fee',1000000,true,'(buyer re-attunes)')}</div>
+  <div class="box"><b>Traits (value rolled, grade S / A / B)</b>${[1,2,3].map(trait).join('')}</div><div class="box" id="out"></div><button class="vbtn" id="copy">📋 <span data-i18n="copy"></span></button>`, {
+    async load() {
+      $('base').value = 0;
+      const id = `T${$('tier').value}_${$('item').value}@4`, p = await T.prices([id], T.CITIES);
+      if (!p) return;
+      const found = T.CITIES.map(c => p(id, c)).filter(Boolean);
+      $('base').value = found.length ? Math.min(...found) : 0;
+    },
+    calc() {
+      const picked = [1,2,3].filter(n => $('t' + n).value !== '').map(n => { const [name, max] = TRAITS[$('t' + n).value]; return { name, v: val('v' + n), grade: $('g' + n).value, roll: Math.min(1, val('v' + n) / max) }; });
+      const score = picked.reduce((a, t) => a + WEIGHT[t.grade] * t.roll, 0) / 3, recovery = .55 + .2 * score;
+      const invested = val('awaken') + val('points') * val('rate'), base = val('base');
+      const fair = Math.max(base, base + invested * recovery - val('reattune'));
+      const quick = Math.max(base, fair * .9), low = Math.max(base, fair * .95), high = fair * 1.1;
+      $('out').innerHTML = (base ? '' : '<p class="note">⚠️ No .4 price found: type it in.</p>') + T.rows([['Invested in awakening', num(invested)], ['Recovery rate', (recovery * 100).toFixed(1) + '%'], ['Quick-buy price', num(quick)], ['Fair-sell range', `${num(low)} – ${num(high)}`]]) + '<p class="note">Estimated Fair Price</p><div class="big up">' + num(fair) + ' Silver</div>';
+      const weapon = $('item').selectedOptions[0].text;
+      $('copy').dataset.text = `**T${$('tier').value}.4 Awakened ${weapon}**\n${picked.map(t => `• ${t.name}: ${t.v} (${t.grade})`).join('\n') || '• no traits'}\nFair price: ${num(fair)} · Quick: ${num(quick)} · Range: ${num(low)}–${num(high)}\nEstimate from albion-calculator/awakened.html`;
+    } });
+  document.addEventListener('change', e => { if (/^t\d$/.test(e.target.id)) { const t = TRAITS[e.target.value]; if (t) $('g' + e.target.id[1]).value = t[2]; $('v' + e.target.id[1]).value = 0; $('v' + e.target.id[1]).dispatchEvent(new Event('input', { bubbles: true })); } });
+  $('copy').onclick = () => navigator.clipboard.writeText($('copy').dataset.text).then(() => T.status('✅ Copied'), () => prompt('Copy:', $('copy').dataset.text));
+}
+start();
+</script>
+</body>
+</html>

@@ -130,6 +130,20 @@
    ]
   },
   {
+   "category": "market",
+   "file": "awakened.html",
+   "icon": "🔮",
+   "names": [
+    "Awakened Fair Price",
+    "سعر السلاح المستيقظ",
+    "Цена пробуждённого оружия",
+    "Preis erwachter Waffen",
+    "Prix des armes éveillées",
+    "Precio de armas despertadas",
+    "Preço de armas despertadas"
+   ]
+  },
+  {
    "category": "trading",
    "file": "bulk-trade.html",
    "icon": "🤝",

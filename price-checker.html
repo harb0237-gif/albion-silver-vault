@@ -22,13 +22,20 @@
   th:first-child, td:first-child { text-align: start; } th { font-size: 12px; color: var(--v-mute); } td small { display: block; font-size: 11px; color: var(--v-mute); }
   td.low { background: rgba(34,197,94,.15); } td.high { background: rgba(245,158,11,.18); }
   @media (max-width: 480px) { th, td { padding: 6px 3px; font-size: 12px; } .best { grid-template-columns: 1fr; } }
+  #menu { display: none; position: absolute; inset-inline: 0; z-index: 20; grid-template-columns: 1fr 1fr 1.5fr; background: var(--v-card); border: 1px solid var(--v-gold); border-radius: 8px; } #menu.open { display: grid; }
+  #menu > div { max-height: 340px; overflow-y: auto; border-inline-end: 1px solid var(--v-line); }
+  #menu button { display: flex; gap: 6px; align-items: center; width: 100%; background: none; border: 0; color: inherit; font: inherit; font-size: 12px; padding: 6px 8px; text-align: start; cursor: pointer; }
+  #menu button.on, #menu button:hover { background: var(--v-gold); color: #121316; } #menu img { width: 28px; height: 28px; }
+  #catBtn { width: 100%; margin-bottom: 8px; cursor: pointer; font-weight: 700; }
+  @media (max-width: 600px) { #menu.open { grid-template-columns: 1fr; } #menu > div { max-height: 180px; border-bottom: 2px solid var(--v-gold); } }
 </style>
 </head>
 <body>
 <main id="page">
   <div class="box">
     <h1 data-i18n="pcTitle"></h1>
-    <div class="find"><input id="q" class="field" type="search" autocomplete="off"><div id="list"></div></div>
+    <div class="find"><button class="vbtn" id="catBtn" aria-expanded="false">Category ▼</button><div id="menu"><div id="m0"></div><div id="m1"></div><div id="m2"></div></div>
+    <input id="q" class="field" type="search" autocomplete="off" disabled><div id="list"></div></div>
     <div class="opts">
       <label><span data-i18n="tier"></span><select id="tier" class="field"></select></label>
       <label><span data-i18n="ench"></span><select id="ench" class="field"></select></label>
@@ -43,6 +50,7 @@
   <div class="box"><table><thead><tr><th data-i18n="city"></th><th data-i18n="sellOrder"></th><th data-i18n="buyOrder"></th></tr></thead><tbody id="rows"></tbody></table></div>
 </main>
 <script src="layout.js"></script>
+<script src="itemdb.js"></script>
 <script>
 Object.assign(Vault.STR, {
   pcTitle: ['Live Price Checker','فاحص الأسعار المباشر','Цены в реальном времени','Live-Preischecker','Prix en direct','Precios en vivo','Preços ao vivo'],
@@ -58,41 +66,27 @@ Object.assign(Vault.STR, {
 });
 const $ = id => document.getElementById(id), num = n => n.toLocaleString('en-US');
 const CITIES = ['Caerleon','Bridgewatch','Fort Sterling','Lymhurst','Martlock','Thetford','Brecilien'];
-// catalog: [base id, name, tiers, type]  g=gear r=resource m=mount c=consumable n=plain
-const ITEMS = [], add = (tiers, type, list) => list.split(';').forEach(x => { const [id, n] = x.split(':'); ITEMS.push({ id, n, tiers: [...tiers].map(Number), type }); });
-add('45678','g','MAIN_SWORD:Broadsword;2H_CLAYMORE:Claymore;2H_DUALSWORD:Dual Swords;MAIN_SCIMITAR_MORGANA:Clarent Blade;2H_CLEAVER_HELL:Carving Sword;MAIN_AXE:Battleaxe;2H_AXE:Greataxe;2H_HALBERD:Halberd;2H_DUALAXE_KEEPER:Bear Paws;2H_AXE_AVALON:Realmbreaker;MAIN_MACE:Mace;2H_MACE:Heavy Mace;2H_DUALMACE_AVALON:Oathkeepers;MAIN_HAMMER:Hammer;2H_HAMMER:Great Hammer;2H_RAM_KEEPER:Grovekeeper;2H_BOW:Bow;2H_WARBOW:Warbow;2H_LONGBOW:Longbow;2H_BOW_HELL:Wailing Bow;2H_BOW_KEEPER:Bow of Badon;MAIN_1HCROSSBOW:Light Crossbow;2H_CROSSBOW:Crossbow;MAIN_DAGGER:Dagger;2H_DAGGERPAIR:Dagger Pair;MAIN_RAPIER_MORGANA:Bloodletter;2H_CLAWPAIR:Claws;MAIN_SPEAR:Spear;2H_SPEAR:Pike;2H_GLAIVE:Glaive;2H_QUARTERSTAFF:Quarterstaff;2H_DOUBLEBLADEDSTAFF:Double Bladed Staff;2H_COMBATSTAFF_MORGANA:Black Monk Stave;MAIN_FIRESTAFF:Fire Staff;2H_INFERNOSTAFF:Infernal Staff;MAIN_FROSTSTAFF:Frost Staff;2H_GLACIALSTAFF:Glacial Staff;2H_ICECRYSTAL_UNDEAD:Permafrost Prism;MAIN_ARCANESTAFF:Arcane Staff;2H_ENIGMATICSTAFF:Enigmatic Staff;2H_ENIGMATICORB_MORGANA:Malevolent Locus;MAIN_CURSEDSTAFF:Cursed Staff;2H_DEMONICSTAFF:Demonic Staff;MAIN_HOLYSTAFF:Holy Staff;2H_HOLYSTAFF:Great Holy Staff;MAIN_HOLYSTAFF_AVALON:Hallowfall;MAIN_NATURESTAFF:Nature Staff;2H_WILDSTAFF:Wild Staff;2H_KNUCKLES_SET1:Brawler Gloves;OFF_SHIELD:Shield;OFF_BOOK:Tome of Spells;OFF_TORCH:Torch;BAG:Bag;CAPE:Cape');
-[['PLATE',['Soldier','Knight','Guardian']],['LEATHER',['Mercenary','Hunter','Assassin']],['CLOTH',['Scholar','Cleric','Mage']]].forEach(([k, names]) => [['HEAD', k === 'PLATE' ? 'Helmet' : k === 'LEATHER' ? 'Hood' : 'Cowl'], ['ARMOR', k === 'PLATE' ? 'Armor' : k === 'LEATHER' ? 'Jacket' : 'Robe'], ['SHOES', k === 'PLATE' ? 'Boots' : k === 'LEATHER' ? 'Shoes' : 'Sandals']].forEach(([slot, word]) => names.forEach((n, i) => add('45678','g',`${slot}_${k}_SET${i + 1}:${n} ${word}`))));
-add('345678','m','MOUNT_HORSE:Riding Horse;MOUNT_OX:Transport Ox'); add('5678','m','MOUNT_ARMORED_HORSE:Armored Horse');
-add('4','m','MOUNT_GIANTSTAG:Giant Stag'); add('6','m','MOUNT_GIANTSTAG_MOOSE:Moose;MOUNT_DIREWOLF:Direwolf'); add('7','m','MOUNT_DIREBOAR:Direboar;MOUNT_SWAMPDRAGON:Swamp Dragon'); add('8','m','MOUNT_DIREBEAR:Direbear');
-add('45678','r','ORE:Ore;WOOD:Logs;FIBER:Fiber;HIDE:Hide;ROCK:Stone;METALBAR:Metal Bar;PLANKS:Planks;CLOTH:Cloth;LEATHER:Leather');
-add('1','n','FISHCHOPPED:Chopped Fish');
-add('246','c','POTION_HEAL:Healing Potion;POTION_ENERGY:Energy Potion'); add('357','c','POTION_STONESKIN:Resistance Potion;POTION_REVIVE:Gigantify Potion;POTION_STICKY:Sticky Potion;MEAL_OMELETTE:Omelette;MEAL_PIE:Pie;MEAL_ROAST:Roast'); add('468','c','MEAL_STEW:Stew;MEAL_SANDWICH:Sandwich'); add('246','c','MEAL_SALAD:Salad'); add('135','c','MEAL_SOUP:Soup');
-[['WARRIOR','Blacksmith'],['HUNTER','Fletcher'],['MAGE','Imbuer'],['TOOLMAKER','Tinker'],['ORE','Prospector'],['WOOD','Lumberjack'],['FIBER','Cropper'],['HIDE','Gamekeeper'],['STONE','Stonecutter']].forEach(([k, n]) => add('45678','n',`JOURNAL_${k}_EMPTY:${n} Journal (Empty);JOURNAL_${k}_FULL:${n} Journal (Full)`));
-
-let item, seq = 0, data = null;
-const enchants = () => { const t = +$('tier').value; if (item.type === 'g') return [0,1,2,3,4]; if (item.type === 'c') return [0,1,2,3]; if (item.type === 'r' && t >= 4) return item.id === 'ROCK' ? [0,1,2,3] : [0,1,2,3,4]; return [0]; };
-const fullId = () => { const e = +$('ench').value; return `T${$('tier').value}_${item.id}${e ? (item.type === 'r' ? `_LEVEL${e}@${e}` : `@${e}`) : ''}`; };
-const icon = id => `https://render.albiononline.com/v1/item/${id}.png`;
-function setOptions(el, values, keep, label) {
-  el.innerHTML = values.map(v => `<option value="${v}">${label}${v}</option>`).join('');
-  el.value = values.includes(keep) ? keep : values[0];
-}
-function choose(next, tier, ench) {
+let ITEMS = [], item = null, seq = 0, data = null, mc, ms;
+const fullId = () => item.v[$('tier').value + '.' + $('ench').value];
+const icon = id => `https://render.albiononline.com/v1/item/${encodeURIComponent(id)}.png`;
+const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const img = g => `<img loading="lazy" src="${icon(g.v['4.0'] || Object.values(g.v)[0])}" alt="" onerror="this.style.visibility='hidden'">`;
+function setOptions(el, values, keep, label) { el.innerHTML = values.map(v => `<option value="${v}">${label}${v}</option>`).join(''); el.value = values.includes(keep) ? keep : values[0]; }
+const tiers = () => [...new Set(Object.keys(item.v).map(k => +k.split('.')[0]))].sort();
+const enchants = () => Object.keys(item.v).filter(k => +k.split('.')[0] === +$('tier').value).map(k => +k.split('.')[1]).sort();
+function choose(next, tier = 4, ench = 0) {
   item = next;
-  setOptions($('tier'), item.tiers, tier ?? +$('tier').value, 'T');
-  setOptions($('ench'), enchants(), ench ?? +$('ench').value, '.');
-  const hasQuality = item.type === 'g' || item.type === 'm';
-  $('quality').disabled = !hasQuality; if (!hasQuality) $('quality').value = 1;
-  $('q').value = ''; $('list').classList.remove('open');
-  load();
+  setOptions($('tier'), tiers(), tier, 'T'); setOptions($('ench'), enchants(), ench, '.');
+  const gear = ['Weapons','Armor','Off-Hands','Capes & Bags','Mounts'].includes(item.cat) || item.sub === 'Tools' || item.sub === 'Gathering Gear';
+  $('quality').disabled = !gear; if (!gear) $('quality').value = 1;
+  $('q').value = ''; closeAll(); load();
 }
 function load() {
+  if (!item) return; texts();
   const mine = ++seq, id = fullId(), q = $('quality').value;
-  data = null; draw();
-  history.replaceState(null, '', `?item=${encodeURIComponent(id)}&quality=${q}`);
-  Vault.api(`prices/${id}.json?locations=${CITIES.map(encodeURIComponent).join(',')}&qualities=${q}`)
-    .then(rows => { if (mine === seq) { data = rows; draw(); } })
-    .catch(() => { if (mine === seq) { data = false; draw(); } });
+  data = null; draw(); history.replaceState(null, '', `?item=${encodeURIComponent(id)}&quality=${q}`);
+  Vault.api(`prices/${encodeURIComponent(id)}.json?locations=${CITIES.map(encodeURIComponent).join(',')}&qualities=${q}`)
+    .then(rows => { if (mine === seq) { data = rows; draw(); } }).catch(() => { if (mine === seq) { data = false; draw(); } });
 }
 function ago(date) {
   if (!date || date.startsWith('0001')) return '';
@@ -102,7 +96,7 @@ function ago(date) {
 }
 function draw() {
   const id = fullId();
-  $('name').textContent = `T${$('tier').value}.${$('ench').value} ${item.n}`;
+  $('name').textContent = `T${$('tier').value}.${$('ench').value} ${ItemDB.nameOf(item, id)}`;
   $('icon').style.visibility = 'visible'; $('icon').onerror = () => $('icon').style.visibility = 'hidden'; $('icon').src = icon(id);
   $('status').textContent = data === null ? Vault.t('loading') : data && data.length ? '' : Vault.t('noData');
   const rows = CITIES.map(city => ({ city, ...((data || []).find(r => r.city === city) || {}) }));
@@ -113,34 +107,44 @@ function draw() {
   const cell = (price, date, cls) => `<td class="${cls}">${price > 0 ? `${num(price)}<small>${ago(date)}</small>` : '—'}</td>`;
   $('rows').innerHTML = rows.map(r => `<tr><td>${r.city}</td>${cell(r.sell_price_min, r.sell_price_min_date, low && r.city === low.city ? 'low' : '')}${cell(r.buy_price_max, r.buy_price_max_date, high && r.city === high.city ? 'high' : '')}</tr>`).join('');
 }
-const matches = text => { const words = text.toLowerCase().split(/\s+/).filter(Boolean); return ITEMS.filter(x => words.every(w => x.n.toLowerCase().includes(w))); };
+const closeAll = () => { $('menu').classList.remove('open'); $('list').classList.remove('open'); $('catBtn').setAttribute('aria-expanded', 'false'); };
+const matches = text => { const words = text.toLowerCase().split(/\s+/).filter(Boolean); return ITEMS.filter(x => words.every(w => x.text.includes(w))); };
 function suggest() {
-  const hits = $('q').value.trim() ? matches($('q').value).slice(0, 40) : ITEMS.slice(0, 40);
-  $('list').innerHTML = hits.map(x => `<button type="button" data-id="${x.id}"><img loading="lazy" src="${icon(`T${x.tiers[0]}_${x.id}`)}" alt="" onerror="this.style.visibility='hidden'">${x.n}</button>`).join('') || `<button type="button">${Vault.t('noData')}</button>`;
+  const q = $('q').value.trim(); closeAll(); if (!q) return;
+  const hits = matches(q);
+  $('list').innerHTML = hits.slice(0, 60).map(x => `<button type="button" data-id="${x.base}">${img(x)}<span>${esc(ItemDB.title(x))}<br><small>${x.sub}</small></span></button>`).join('') + (hits.length ? hits.length > 60 ? `<button type="button">+${hits.length - 60}… keep typing</button>` : '' : `<button type="button">${Vault.t('noData')}</button>`);
   $('list').classList.add('open');
 }
-$('q').oninput = $('q').onfocus = suggest;
-$('q').onkeydown = e => { if (e.key === 'Enter') $('list').querySelector('[data-id]')?.click(); if (e.key === 'Escape') $('list').classList.remove('open'); };
-$('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) choose(ITEMS.find(x => x.id === b.dataset.id)); };
-document.addEventListener('click', e => { if (!e.target.closest('.find')) $('list').classList.remove('open'); });
+// three columns: category → group → item
+function menu() {
+  const inCat = ITEMS.filter(x => x.cat === mc), subs = [...new Set(inCat.map(x => x.sub))].sort();
+  if (!subs.includes(ms)) ms = subs[0];
+  $('m0').innerHTML = ItemDB.CATS.map(c => `<button type="button" data-c="${c}" class="${c === mc ? 'on' : ''}">${c} ›</button>`).join('');
+  $('m1').innerHTML = subs.map(s => `<button type="button" data-s="${s}" class="${s === ms ? 'on' : ''}">${s} ›</button>`).join('');
+  $('m2').innerHTML = inCat.filter(x => x.sub === ms).map(x => `<button type="button" data-id="${x.base}">${img(x)}${esc(ItemDB.title(x))}</button>`).join('');
+}
+$('catBtn').onclick = e => { e.stopPropagation(); if (!ITEMS.length) return; const open = !$('menu').classList.contains('open'); closeAll(); if (open) { mc = item?.cat || ItemDB.CATS[0]; ms = item?.sub; menu(); $('menu').classList.add('open'); $('catBtn').setAttribute('aria-expanded', 'true'); } };
+$('menu').onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) { mc = b.dataset.c; menu(); } else if (b.dataset.s) { ms = b.dataset.s; menu(); } else choose(ITEMS.find(x => x.base === b.dataset.id)); };
+$('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) choose(ITEMS.find(x => x.base === b.dataset.id)); };
+$('q').oninput = suggest;
+$('q').onkeydown = e => { if (e.key === 'Enter') $('list').querySelector('[data-id]')?.click(); if (e.key === 'Escape') closeAll(); };
+document.addEventListener('click', e => { if (!e.target.closest('.find')) closeAll(); });
 $('tier').onchange = () => { setOptions($('ench'), enchants(), +$('ench').value, '.'); load(); };
 $('ench').onchange = $('quality').onchange = $('refresh').onclick = load;
-const texts = () => { $('q').placeholder = Vault.t('findItem'); };
+const texts = () => { $('q').placeholder = Vault.t('findItem'); if (item) $('catBtn').textContent = `${item.cat}: ${ItemDB.title(item)} ▼`; };
 document.addEventListener('vault:server', load);
-document.addEventListener('vault:lang', () => { texts(); draw(); });
-
-// open from ?item=FULL_ID (homepage cards) or ?q=name (header search)
-Vault.apply(); texts();
+document.addEventListener('vault:lang', () => { texts(); if (item) draw(); });
+Vault.apply(); texts(); $('status').textContent = 'Loading the item list (large on the first visit)…';
 const params = new URLSearchParams(location.search);
-const parts = (params.get('item') || '').match(/^T(\d)_(.+?)(?:_LEVEL\d)?(?:@(\d))?$/);
-const wanted = parts && ITEMS.find(x => x.id === parts[2]);
-if (params.get('quality') >= 1 && params.get('quality') <= 5) $('quality').value = params.get('quality');
-if (wanted) choose(wanted, +parts[1], +(parts[3] || 0));
-else {
-  const found = params.get('q') ? matches(params.get('q')) : [];
-  choose(found[0] || ITEMS.find(x => x.id === 'BAG'), 4, 0);
-  if (params.get('q')) { $('q').value = params.get('q'); suggest(); }
-}
+ItemDB.load().then(list => {
+  ITEMS = list; $('q').disabled = false;
+  if (params.get('quality') >= 1 && params.get('quality') <= 5) $('quality').value = params.get('quality');
+  const id = params.get('item'), wanted = id && ITEMS.find(x => x.names[id]);
+  const found = !wanted && params.get('q') ? matches(params.get('q')) : [];
+  if (wanted) { const [t, e] = Object.keys(wanted.v).find(k => wanted.v[k] === id).split('.').map(Number); choose(wanted, t, e); }
+  else { choose(found[0] || ITEMS.find(x => x.base === 'BAG') || ITEMS[0]); if (params.get('q')) { $('q').value = params.get('q'); suggest(); } }
+  texts();
+}).catch(() => { $('status').textContent = '⚠️ The item list could not be downloaded. Check your connection and reload.'; });
 </script>
 </body>
 </html>
