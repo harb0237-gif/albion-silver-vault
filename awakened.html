@@ -6,7 +6,7 @@
 <title>Albion Awakened Weapon Price Calculator – Albion Silver Vault</title>
 <meta name="description" content="Estimate a fair price for an Albion Online awakened weapon from the live .4 market price, attunement spent and traits.">
 <meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
-<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/awakened.html">
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-silver-vault/awakened.html">
 </head>
 <body>
 <main id="page">
@@ -45,7 +45,7 @@ async function start() {
       const quick = Math.max(base, fair * .9), low = Math.max(base, fair * .95), high = fair * 1.1;
       $('out').innerHTML = (base ? '' : '<p class="note">⚠️ No .4 price found: type it in.</p>') + T.rows([['Invested in awakening', num(invested)], ['Recovery rate', (recovery * 100).toFixed(1) + '%'], ['Quick-buy price', num(quick)], ['Fair-sell range', `${num(low)} – ${num(high)}`]]) + '<p class="note">Estimated Fair Price</p><div class="big up">' + num(fair) + ' Silver</div>';
       const weapon = $('item').selectedOptions[0].text;
-      $('copy').dataset.text = `**T${$('tier').value}.4 Awakened ${weapon}**\n${picked.map(t => `• ${t.name}: ${t.v} (${t.grade})`).join('\n') || '• no traits'}\nFair price: ${num(fair)} · Quick: ${num(quick)} · Range: ${num(low)}–${num(high)}\nEstimate from albion-calculator/awakened.html`;
+      $('copy').dataset.text = `**T${$('tier').value}.4 Awakened ${weapon}**\n${picked.map(t => `• ${t.name}: ${t.v} (${t.grade})`).join('\n') || '• no traits'}\nFair price: ${num(fair)} · Quick: ${num(quick)} · Range: ${num(low)}–${num(high)}\nEstimate from harb0237-gif.github.io/albion-silver-vault/awakened.html`;
     } });
   document.addEventListener('change', e => { if (/^t\d$/.test(e.target.id)) { const t = TRAITS[e.target.value]; if (t) $('g' + e.target.id[1]).value = t[2]; $('v' + e.target.id[1]).value = 0; $('v' + e.target.id[1]).dispatchEvent(new Event('input', { bubbles: true })); } });
   $('copy').onclick = () => navigator.clipboard.writeText($('copy').dataset.text).then(() => T.status('✅ Copied'), () => prompt('Copy:', $('copy').dataset.text));

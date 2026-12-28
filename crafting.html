@@ -6,7 +6,7 @@
   <meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
 <title>Albion Crafting Calc – Profit, RRR and Focus Calculator</title>
 <meta name="description" content="Albion Online crafting profit calculator with live market prices, resource return rate, station fees, market tax and journals.">
-<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/crafting.html">
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-silver-vault/crafting.html">
 <style>
 :root {color-scheme:dark;--bg:#121316;--box:#1b1c20;--card:#23252a;--line:#2f323a;--gold:#f59e0b;--green:#22c55e;--red:#ef4444;--text:#e8e9ec;--mute:#959aa5}
 #page * {box-sizing:border-box;margin:0}
@@ -430,6 +430,105 @@ document.addEventListener("DOMContentLoaded",scheduleSync);
   // these run after the buttons' own handlers, so the new values get saved
   const wrap = document.querySelector('.wrap');
   ['click', 'input', 'change', 'keydown'].forEach(type => wrap.addEventListener(type, savePrefs));
+</script>
+<script src="itemdb.js"></script>
+<script>
+// Extra categories. Recipes come from the game data dump (ao-bin-dumps items.json), cached for 7 days.
+(() => {
+const URLS = ['https://raw.githubusercontent.com/ao-data/ao-bin-dumps/master/items.json', 'https://cdn.jsdelivr.net/gh/ao-data/ao-bin-dumps@master/items.json'];
+const EXTRA = ['Food','Potions','Mounts','Tools'], arr = v => v ? [].concat(v) : [];
+const want = id => /^T\d_(MEAL_|POTION_|MOUNT_|2H_TOOL_FISHINGROD|.*DEMOLITION)/.test(id) && !/_FW_.*_NONTRADABLE|UNIQUE/.test(id);
+const store = (mode, run) => new Promise((ok, no) => { const o = indexedDB.open('asv-recipes', 1); o.onupgradeneeded = () => o.result.createObjectStore('kv'); o.onerror = no; o.onsuccess = () => { const r = run(o.result.transaction('kv', mode).objectStore('kv')); r.onsuccess = () => ok(r.result); r.onerror = no; }; });
+async function recipes() {
+  let saved; try { saved = await store('readonly', s => s.get('r')); } catch (e) {}
+  if (saved && Date.now() - saved.time < 6048e5) return saved.list;
+  for (const url of URLS) try {
+    const res = await fetch(url); if (!res.ok) continue;
+    const list = [];
+    Object.values((await res.json()).items).flatMap(arr).forEach(x => {
+      const id = x?.['@uniquename']; if (!id || !want(id)) return;
+      const add = (ench, req) => { const c = arr(req)[0]; if (c?.craftresource) list.push({ id: id + (ench ? '@' + ench : ''), base: id, ench, out: +c['@amountcrafted'] || 1, focus: +c['@craftingfocus'] || 0, silver: +c['@silver'] || 0,
+        res: arr(c.craftresource).map(m => { const n = m['@uniquename'], lv = n.match(/_LEVEL(\d)$/); return { id: lv ? `${n}@${lv[1]}` : n, q: +m['@count'], back: m['@maxreturnamount'] !== '0' }; }) }); };
+      add(0, x.craftingrequirements); arr(x.enchantments?.enchantment).forEach(e => add(+e['@enchantmentlevel'], e.craftingrequirements));
+    });
+    if (!list.length) continue;
+    try { await store('readwrite', s => s.put({ time: Date.now(), list }, 'r')); } catch (e) {}
+    return list;
+  } catch (e) {}
+  if (saved) return saved.list;
+  throw new Error('no recipes');
+}
+let list = null, names = null, pick = null, prices = {}, seq = 0;
+const nm = id => { const g = names?.find(x => x.names[id]); return g ? ItemDB.nameOf(g, id) : id.replace(/^T\d_/, '').replace(/_/g, ' '); };
+const group = r => { const b = r.base.replace(/^T\d_/, '');
+  if (b.startsWith('MEAL_')) return ['Food', b.split('_')[1][0] + b.split('_')[1].slice(1).toLowerCase() + 's'];
+  if (b.startsWith('POTION_')) return ['Potions', nm(r.base).replace(/^(Minor|Major) /, '')];
+  if (b.startsWith('MOUNT_')) return ['Mounts', /ARMORED_HORSE/.test(b) ? 'Armored Horses' : /HORSE/.test(b) ? 'Riding Horses' : /_OX/.test(b) ? 'Transport Oxen' : 'Faction & Rare'];
+  return ['Tools', /FISHING/.test(b) ? 'Fishing Rods' : 'Demolition Hammers']; };
+const panel = document.createElement('div'); panel.id = 'xtra'; panel.style.display = 'none';
+const wrap = document.querySelector('#page .wrap'), cols = wrap.querySelector('.cols');
+cols.before(panel);
+const $x = id => document.getElementById(id), v = id => +$x(id).value || 0;
+panel.innerHTML = `<style>#xtra section{margin-bottom:12px}#xtra .row{align-items:center}#xtra input,#xtra select{width:130px}</style>
+  <section><button type="button" id="xmenu">☰ Category menu</button><h2 id="xname" style="margin-top:10px"></h2>
+  <div class="row"><span>Quantity (crafts)</span><input id="xqty" type="number" value="10" min="1"></div>
+  <div class="row"><span>Buy and sell city</span><select id="xcity"><option>Caerleon</option><option>Bridgewatch</option><option>Fort Sterling</option><option>Lymhurst</option><option>Martlock</option><option>Thetford</option><option>Brecilien</option></select></div>
+  <div class="row"><span>City specialty bonus (+15%)</span><select id="xbonus"><option value="0">No</option><option value="1">Yes</option></select></div>
+  <div class="row"><span>Use Focus</span><select id="xfocus"><option value="0">No</option><option value="1">Yes</option></select></div>
+  <div class="row"><span>Focus per craft (base, before spec)</span><input id="xfp" type="number"></div>
+  <div class="row"><span>Premium</span><select id="xprem"><option value="1">Yes (4% tax)</option><option value="0">No (8% tax)</option></select></div>
+  <div class="row"><span>Station fee per craft</span><input id="xfee" type="number" value="0"></div></section>
+  <section id="xmats"></section><section id="xjournal"><h2>Toolmaker journals</h2><div class="row"><span>Full journals filled (your estimate)</span><input id="xjn" type="number" value="0"></div><div class="row"><span>Empty journal price</span><input id="xje" type="number" value="0"></div><div class="row"><span>Full journal price</span><input id="xjf" type="number" value="0"></div></section><section id="xout"></section>`;
+function calc() {
+  if (!pick) return;
+  const n = v('xqty'), rrr = 1 - 1 / (1.18 + ($x('xbonus').value === '1' ? .15 : 0) + ($x('xfocus').value === '1' ? .59 : 0));
+  let cost = 0, refund = 0;
+  pick.res.forEach((m, i) => { const c = m.q * n * (+$x('xm' + i).value || 0); cost += c; if (m.back) refund += c * rrr; });
+  const units = n * pick.out, sales = units * v('xsell'), tax = sales * (($x('xprem').value === '1' ? .04 : .08) + .025), fees = n * (v('xfee') + pick.silver);
+  const tool = group(pick)[0] === 'Tools', journal = tool ? v('xjn') * (v('xjf') * (1 - ($x('xprem').value === '1' ? .04 : .08) - .025) - v('xje')) : 0;
+  $x('xjournal').style.display = tool ? '' : 'none';
+  const net = sales - tax - cost + refund - fees + journal;
+  const row = (a, b) => `<div class="row"><span>${a}</span><span>${fmt(b)}</span></div>`;
+  $x('xout').innerHTML = row('Items produced', units) + row('Ingredient cost', cost) + row(`Resource return (${(rrr * 100).toFixed(2)}%)`, refund) + row('Station and crafting fees', fees) + row('Sales', sales) + row('Market tax and setup fee', tax) + (tool ? row('Journal profit', journal) : '') + ($x('xfocus').value === '1' ? row('Total Focus (before spec)', n * v('xfp')) : '') + `<h2 style="margin-top:8px">NET PROFIT: ${fmt(net)} Silver</h2>`;
+}
+async function sync() {
+  const mine = ++seq, city = $x('xcity').value, ids = [pick.id, ...pick.res.map(m => m.id)];
+  try {
+    const rows = await Vault.api(`prices/${ids.map(encodeURIComponent).join(',')}.json?locations=${encodeURIComponent(city)}&qualities=1`);
+    if (mine !== seq) return;
+    const get = id => rows.find(r => r.item_id === id)?.sell_price_min || 0;
+    pick.res.forEach((m, i) => $x('xm' + i).value = get(m.id)); $x('xsell').value = get(pick.id); calc();
+  } catch (e) {}
+}
+function select(r) {
+  pick = r; closePops(); cols.style.display = 'none'; panel.style.display = '';
+  $x('xname').textContent = `T${r.base[1]}.${r.ench} ${nm(r.base)}`; $x('xfp').value = r.focus;
+  $x('xmats').innerHTML = '<h2>Ingredients and unit prices</h2>' + r.res.map((m, i) => `<div class="row"><span><img width="32" height="32" src="https://render.albiononline.com/v1/item/${m.id}.png" alt=""> ${m.q}× ${nm(m.id)}${m.back ? '' : ' (no return)'}</span><input id="xm${i}" type="number" value="0"></div>`).join('') + '<div class="row"><span>Selling price each</span><input id="xsell" type="number" value="0"></div>';
+  calc(); sync();
+}
+panel.addEventListener('input', calc);
+panel.addEventListener('change', e => { if (e.target.id === 'xcity') sync(); });
+$x('xmenu').onclick = e => { e.stopPropagation(); panel.style.display = 'none'; cols.style.display = ''; pick = null; scrollTo(0, 0); openMenu(); };
+document.addEventListener('vault:server', () => { if (pick) sync(); });
+// add the four categories to the existing menu
+const equipment = choose;
+choose = (...a) => { pick = null; panel.style.display = 'none'; cols.style.display = ''; equipment(...a); };
+const baseMenu = menu; let xc = null, xs = null;
+menu = () => {
+  const extraNow = EXTRA.includes(mc);
+  if (extraNow) { xc = mc; mc = Object.keys(data)[0]; ms = Object.keys(data[mc])[0]; } else xc = null;
+  baseMenu();
+  EXTRA.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.textContent = c + ' ›'; b.className = c === xc ? 'sel' : ''; b.onclick = e => { e.stopPropagation(); mc = c; xs = null; menu(); }; $x('m0').appendChild(b); });
+  if (!xc) return;
+  $x('m0').querySelectorAll('button').forEach(b => { if (!b.textContent.startsWith(xc)) b.classList.remove('sel'); });
+  mc = xc; $x('m1').innerHTML = ''; $x('m2').innerHTML = list ? '' : '<p style="padding:8px">Loading recipes (large on first visit)…</p>';
+  if (!list) { Promise.all([recipes(), ItemDB.load().catch(() => null)]).then(([r, n]) => { list = r; names = n; if (EXTRA.includes(mc)) menu(); }).catch(() => $x('m2').innerHTML = '<p style="padding:8px">⚠️ Recipes could not be downloaded.</p>'); return; }
+  const mine = list.filter(r => group(r)[0] === xc), subs = [...new Set(mine.map(r => group(r)[1]))];
+  if (!subs.includes(xs)) xs = subs[0];
+  subs.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s + ' ›'; b.className = s === xs ? 'sel' : ''; b.onclick = e => { e.stopPropagation(); xs = s; menu(); }; $x('m1').appendChild(b); });
+  mine.filter(r => group(r)[1] === xs).forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<img src="https://render.albiononline.com/v1/item/${r.id}.png" alt="" loading="lazy">T${r.base[1]}.${r.ench} ${nm(r.base)}`; b.onclick = e => { e.stopPropagation(); select(r); }; $x('m2').appendChild(b); });
+};
+})();
 </script>
 </body>
 </html>

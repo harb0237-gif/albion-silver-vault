@@ -6,7 +6,7 @@
 <title>Albion KDA & PvP Silver Efficiency Tracker – Albion Silver Vault</title>
 <meta name="description" content="Albion Online KDA, K/D and PvP silver profit calculator with a shareable Discord card.">
 <meta name="google-site-verification" content="QMU10i5x70Ut2STtgeoij0_3DyF_7GXbS9Ppj83AorY" />
-<link rel="canonical" href="https://harb0237-gif.github.io/albion-calculator/kda.html">
+<link rel="canonical" href="https://harb0237-gif.github.io/albion-silver-vault/kda.html">
 </head>
 <body>
 <main id="page">
@@ -24,14 +24,23 @@ T.start('kda', `<div class="box form">${T.input('k','kills',10)}${T.input('d','d
   const k = val('k'), d = val('d'), a = val('a'), kd = k / Math.max(1, d), kda = (k + a) / Math.max(1, d), net = val('g') - val('l');
   const rank = k + a === 0 ? '— Unranked' : kda >= 6 ? '👑 S-Tier · Master' : kda >= 3.5 ? '⚔️ A-Tier · Veteran' : kda >= 2 ? '🛡️ B-Tier · Fighter' : kda >= 1 ? '🗡️ C-Tier · Adventurer' : '🌱 D-Tier · Recruit';
   $('out').innerHTML = `<div class="big">${rank}</div>` + T.rows([['K/D', kd.toFixed(2)], ['KDA (K+A)/D', kda.toFixed(2)]]) + T.total('profit', net);
-  $('copy').dataset.text = `**Albion PvP Card** ${rank}\nK/D/A: ${k}/${d}/${a} · K/D ${kd.toFixed(2)} · KDA ${kda.toFixed(2)}\nNet silver: ${num(net)}\nhttps://harb0237-gif.github.io/albion-calculator/kda.html`;
+  $('copy').dataset.text = `**Albion PvP Card** ${rank}\nK/D/A: ${k}/${d}/${a} · K/D ${kd.toFixed(2)} · KDA ${kda.toFixed(2)}\nNet silver: ${num(net)}\nhttps://harb0237-gif.github.io/albion-silver-vault/kda.html`;
 } });
 $('copy').onclick = () => { const t = $('copy').dataset.text; navigator.clipboard.writeText(t).then(() => T.status('✅ Copied'), () => prompt('Copy:', t)); };
 
 // The game's API blocks browsers on other sites, so requests go through a public proxy.
-const PROXY = 'https://api.allorigins.win/raw?url=';
 const HOST = { europe: 'gameinfo-ams', west: 'gameinfo', east: 'gameinfo-sgp' };
-const api = async path => { const r = await fetch(PROXY + encodeURIComponent(`https://${HOST[Vault.server]}.albiononline.com/api/gameinfo/${path}`), { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+// The game API blocks browsers on other sites: try three public proxies, 8 seconds each.
+const PROXIES = ['https://corsproxy.io/?', 'https://api.codetabs.com/v1/proxy?quest=', 'https://api.allorigins.win/raw?url='];
+const api = async path => {
+  const target = encodeURIComponent(`https://${HOST[Vault.server]}.albiononline.com/api/gameinfo/${path}`);
+  let last;
+  for (const proxy of PROXIES) {
+    try { const r = await fetch(proxy + target, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+    catch (e) { last = e; }
+  }
+  throw last;
+};
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 let pseq = 0;
 const say = t => $('found').innerHTML = `<p class="note">${t}</p>`;
@@ -60,7 +69,7 @@ async function show(id) {
       return `<div class="res"><span>${w ? `<img width="34" height="34" style="vertical-align:middle" src="https://render.albiononline.com/v1/item/${encodeURIComponent(w)}.png" alt=""> ` : ''}${esc(o?.Name)}</span><span>${num(ev.TotalVictimKillFame || 0)}<br><small class="note">${new Date(ev.TimeStamp).toLocaleDateString()}</small></span></div>`;
     }).join('') || '<p class="note">None recorded.</p>'}</div>`;
     $('player').innerHTML = `<div class="box"><h1>${esc(p.Name)}</h1>` + T.rows([['Guild', esc(p.GuildName) || '—'], ['Alliance', esc(p.AllianceName) || '—'], ['Kill Fame', num(p.KillFame || 0)], ['Death Fame', num(p.DeathFame || 0)], ['Fame K/D', ratio]]) + `<p><button class="vbtn" id="stats">📋 Copy Player Stats Card</button></p></div>` + events(kills, 'Victim', '⚔️ Recent Kills') + events(deaths, 'Killer', '💀 Recent Deaths');
-    $('stats').onclick = () => { const t = `**${p.Name}** ${p.GuildName ? `[${p.GuildName}]` : ''}\nKill Fame: ${num(p.KillFame || 0)} · Death Fame: ${num(p.DeathFame || 0)} · Fame K/D: ${ratio}\nhttps://harb0237-gif.github.io/albion-calculator/kda.html`; navigator.clipboard.writeText(t).then(() => $('stats').textContent = '✅ Copied', () => prompt('Copy:', t)); };
+    $('stats').onclick = () => { const t = `**${p.Name}** ${p.GuildName ? `[${p.GuildName}]` : ''}\nKill Fame: ${num(p.KillFame || 0)} · Death Fame: ${num(p.DeathFame || 0)} · Fame K/D: ${ratio}\nhttps://harb0237-gif.github.io/albion-silver-vault/kda.html`; navigator.clipboard.writeText(t).then(() => $('stats').textContent = '✅ Copied', () => prompt('Copy:', t)); };
   } catch (e) { if (mine === pseq) say('⚠️ Could not load stats. Try again in a minute.'); }
 }
 $('find').onclick = search;
