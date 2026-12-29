@@ -1,7 +1,12 @@
 {
  "discord": "https://discord.gg/ZxCbXaX9CJ",
  "subscriptionUrl": "",
- "publicKey": null,
+ "publicKey": {
+  "kty": "EC",
+  "crv": "P-256",
+  "x": "Vc6L3Z2PpZBCKUFor4LAn85CdJ7N6G16pq-jBRz2B38",
+  "y": "wFq4p-9cYiugqlvo3Hz71o21_qoCoJvyh5lPOH43mcc"
+ },
  "monthlyCodes": [],
  "revokedCodes": [],
  "sponsor": {
