@@ -92,6 +92,7 @@
 #page .mini-btn { background: transparent; color: var(--mute); padding: 5px 10px; font-size: 11.5px; }
 #page .mini-btn:hover { border-color: var(--gold); color: var(--gold); }
 #page footer .mini-btn { margin-left: 8px; }
+  .pills button:disabled{opacity:.3;cursor:default}
 </style>
 </head>
 <body>
@@ -119,7 +120,7 @@
 <div class="two"><label>Craft Quantity<input id="qty" type="number" min="1" value="10"></label>
 <label>Station Usage Fee (Silver / 100 Nutrition)<input id="fee" type="number" min="0" value="500"></label></div>
 <label id="focusWrap">Focus per craft (estimate, replace with your in-game value)<input id="focus" type="number" min="0"></label>
-<div id="shop"></div></section>
+<label id="xfeeWrap" style="display:none">Station fee per craft (silver)<input id="xfee" type="number" min="0" value="0" oninput="calc()"></label><div id="shop"></div></section>
 <section><h2>5. UNIT PRICES (MANUAL + AUTO SYNC)</h2>
 <button class="gold" id="sync" style="width:100%">🔄 Sync Live Prices</button>
 <div id="warn" role="alert" style="color:#facc15;font-size:12px;margin:6px 0"></div>
@@ -229,6 +230,7 @@ const group=()=>data[$("cat").value][$("sub").value];
 function pills(el,key,vals,labels){
   el.innerHTML="";
   vals.forEach((v,i)=>{const b=document.createElement("button");b.textContent=labels[i];b.className=st[key]===v?"on":"";b.setAttribute("aria-pressed",st[key]===v);
+  if(key==="tier"||key==="ench")b.disabled=!avail(key,v);
   b.onclick=()=>{st[key]=v;if(key==="tier"||key==="ench")resetFocus=true;draw();if(["tier","ench","buy","sell"].includes(key))scheduleSync()};el.appendChild(b)});
 }
 const settings=[["bonus","In Bonus City?",["✅ Yes (Bonus)","❌ No (Other)"]],["daily","Daily Crafting Bonus:",["0% (None)","+10% Daily","+20% Daily"],[0,.1,.2]],["focus","Using Focus?",["No Focus","🔥 With Focus"],[0,1]],["prem","Premium Status (Market Tax)",["👑 Premium (4%)","No Prem (8%)"]],["journal","Use Journals?",["📖 Journals ON","Journals OFF"]],["buy","Buy Method (Materials)",["Buy Order (+2.5%)","Direct / P2P (0% fee)"]],["sell","Sell Method (Output)",["Sell Order (Tax + 2.5%)","Direct / P2P (0% tax/fee)"]]];
@@ -240,8 +242,24 @@ const cities={},JN={WARRIOR:"Blacksmith",HUNTER:"Fletcher",MAGE:"Imbuer",TOOLMAK
 const cityOf=k=>cities[k]||"Caerleon";
 const key=r=>`${$("server").value}|${cityOf(r.k)}|${r.id}`;
 const val=r=>prices[key(r)]||0;
+const picked=()=>group().items[$("item").selectedIndex];
+const avail=(key,v)=>{const x=picked().x;if(!x)return key!=="tier"||v>=4;return key==="tier"?Object.keys(x).some(k=>+k.split(".")[0]===v):!!x[st.tier+"."+v]};
+// keep tier and enchantment on something this item really has
+function fixTier(){
+  const nearest=(key,list)=>{if(!avail(key,st[key]))st[key]=list.filter(v=>avail(key,v)).sort((a,b)=>Math.abs(a-st[key])-Math.abs(b-st[key]))[0]??st[key]};
+  nearest("tier",[1,2,3,4,5,6,7,8]);nearest("ench",[0,1,2,3,4]);
+}
+function recipeInfo(g,it){
+  const t=st.tier,e=st.ench,v=it.x[t+"."+e],jt=Math.max(4,+$("jtier").value||t),cap=[3600,7200,14400,28380,58590][jt-4];
+  const mats=v.res.map((m,i)=>({id:m.id,q:m.q,n:m.n,fixed:!m.back,k:"m"+i}));
+  const res=v.res.filter(m=>/_(PLANKS|CLOTH|METALBAR|LEATHER)/.test(m.id)).reduce((a,m)=>a+m.q,0);
+  const tf=[22.5,90,270,645,1395][Math.max(0,t-4)];
+  return{g,it,x:v,mats,res,fame:res*((tf-7.5)*2**e+7.5),cap,jt,jn:`T${jt} Tinker Journal`,out:{id:v.id,n:`T${t}.${e} ${it.n}`,k:"out"},
+    je:{id:`T${jt}_JOURNAL_${g.journal}_EMPTY`,n:"Empty Journal Price",k:"je"},jf:{id:`T${jt}_JOURNAL_${g.journal}_FULL`,n:"Full Journal Sell Price",k:"jf"}};
+}
 function info(){
-  const g=group(),it=g.items[$("item").selectedIndex],t=st.tier,e=st.ench,sfx=e?"@"+e:"";
+  const g=group(),it=picked(),t=st.tier,e=st.ench,sfx=e?"@"+e:"";
+  if(it.x)return recipeInfo(g,it);
   const res=it.r.reduce((s,r)=>s+r[1],0);
   const c=it.cape;
   let mats=c?[{id:`T${t}_CAPE${sfx}`,q:1,n:`T${t}.${e} Cape`,fixed:true},{id:`T${t}_CAPEITEM_${c.h?"FW_":""}${c.k}_BP`,q:1,n:`T${t} ${c.n} Crest`,fixed:true},c.h?{id:`T1_FACTION_${c.h}_TOKEN_1`,q:1,n:`${c.n} Faction Heart`,fixed:true}:{id:`EXTRA_${c.k}`,q:1,n:`${c.n} extra material (enter total cost)`,fixed:true}]:it.royal?[{id:`T${t}_${it.royal.base}${sfx}`,q:1,n:"Base armor piece",fixed:true},{id:`T${t}_QUESTITEM_TOKEN_ROYAL`,q:it.royal.sig,n:`T${t} Royal Sigil`,fixed:true}]
@@ -255,14 +273,16 @@ function info(){
   return{g,it,mats,res,fame,cap,jn,jt,out:{id:`T${t}_${it.id}${sfx}`,n:`T${t}.${e} ${it.n}`,k:"out"},
     je:{id:`T${jt}_JOURNAL_${g.journal}_EMPTY`,n:"Empty Journal Price",k:"je"},jf:{id:`T${jt}_JOURNAL_${g.journal}_FULL`,n:"Full Journal Sell Price",k:"jf"}};
 }
-const rowsNow=()=>[...cur.mats,...(st.journal?[cur.je,cur.jf]:[]),cur.out];
+const rowsNow=()=>[...cur.mats,...(st.journal&&cur.g.journal?[cur.je,cur.jf]:[]),cur.out];
 function draw(){
-  pills($("tier"),"tier",[4,5,6,7,8],["T4","T5","T6","T7","T8"]);
+  fixTier();
+  pills($("tier"),"tier",[1,2,3,4,5,6,7,8],[1,2,3,4,5,6,7,8].map(v=>"T"+v));
   pills($("ench"),"ench",[0,1,2,3,4],[".0",".1",".2",".3",".4"]);
   settings.forEach(s=>pills($("s_"+s[0]),s[0],s[3]||[1,0],s[2]));
   $("jtier").parentNode.style.display=st.journal?"grid":"none";
   cur=info();$("catBtn").textContent=`Category: ${cur.it.n} ▼`;const{mats,out,res}=cur;
-  if(resetFocus){$("focus").value=Math.round(cur.it.focus100*1.75**(st.tier-4+st.ench));resetFocus=false}
+  if(resetFocus){$("focus").value=Math.round(cur.x?cur.x.focus:cur.it.focus100*1.75**(st.tier-4+st.ench));resetFocus=false}
+  $("fee").parentNode.style.display=cur.x?"none":"";$("xfeeWrap").style.display=cur.x?"":"none";
   $("recipe").innerHTML=mats.map(m=>`<div class="mat">${img(m.id,m.n)}<br><b>${m.q}x</b> ${m.n}</div>`).join("")+`<b>→</b><div class="mat">${img(out.id,out.n)}<br>${out.n}</div>`;
   $("prices").innerHTML=rowsNow().map(r=>`<div class="price">${img(r.id,r.n)}<span>${r.k==="out"?r.n+" Sell Price":r.n}</span><select data-k="${r.k}" aria-label="City for ${r.n}">${(r.k==="out"?[...CITIES,"Black Market"]:CITIES).map(c=>`<option${c===cityOf(r.k)?" selected":""}>${c}</option>`).join("")}</select><div class="step"><button data-k="${r.k}" data-d="-1" aria-label="Lower ${r.n} by 1%">−</button><input type="number" min="0" data-k="${r.k}" aria-label="${r.n}" placeholder="0" value="${prices[key(r)]??""}"><button data-k="${r.k}" data-d="1" aria-label="Raise ${r.n} by 1%">+</button></div></div>`).join("");
   calc();
@@ -272,12 +292,13 @@ function calc(){
   const rrrFor=inCity=>1-1/(1+.18+(inCity?.15:0)+st.daily+(st.focus?.59:0));
   const best=rrrFor(true),rrr=rrrFor(st.bonus);
   $("banner").textContent=`🔥 Best Bonus City: ${g.city} (+15% ${$("sub").value}) | RRR: ${(best*100).toFixed(2)}% there, your RRR: ${(rrr*100).toFixed(2)}%`;
+  if(!g.city)$("banner").textContent=`No city specialty bonus for mounts | your RRR: ${(rrr*100).toFixed(2)}% (leave In Bonus City on No)`;
   const base=mats.reduce((a,m)=>a+m.q*n*val(m),0),refund=mats.reduce((a,m)=>a+(m.fixed?0:m.q*n*val(m)*rrr),0);
-  const books=st.journal&&cur.jt===st.tier?fame*n/cap:0,buyN=Math.ceil(books),sold=Math.floor(books),empty=buyN*val(je),full=sold*val(jf);
+  const books=st.journal&&g.journal&&cur.jt===st.tier?fame*n/cap:0,buyN=Math.ceil(books),sold=Math.floor(books),empty=buyN*val(je),full=sold*val(jf);
   const buyRate=st.buy?.025:0,cost=(base+empty)*(1+buyRate);
-  const station=cur.it.nutrition*n*2**(st.tier-4+st.ench)*(+$("fee").value||0)/100;
+  const made=cur.x?cur.x.out:1,station=cur.x?n*((+$("xfee").value||0)+cur.x.silver):cur.it.nutrition*n*2**(st.tier-4+st.ench)*(+$("fee").value||0)/100;
   const bm=cityOf("out")==="Black Market",taxRate=st.prem?.04:.08,sellFee=st.sell?.025:0;
-  const itemRev=n*val(out),rev=itemRev+full,tax=(st.sell||bm?itemRev*taxRate:0)+(st.sell?full*taxRate:0);
+  const itemRev=n*made*val(out),rev=itemRev+full,tax=(st.sell||bm?itemRev*taxRate:0)+(st.sell?full*taxRate:0);
   // Black Market sales fill its buy orders, so no setup fee there
   const setup=(bm?0:itemRev*sellFee)+full*sellFee,sales=rev-tax-setup;
   const net=sales-cost+refund-station,spent=cost-refund+station,margin=spent>0?net/spent*100:0;
@@ -286,15 +307,16 @@ function calc(){
   const row=([a,b,c=""])=>`<div class="row"><span>${a}</span><span class="${c}">${b}</span></div>`;
   const card=(id,big,name,sub)=>`<div class="card">${img(id,name)}<b>${big}</b>${name}<small>${sub}</small></div>`;
   const cards=mats.map(m=>card(m.id,fmt(m.q*n)+"x",m.n,"Net consumed: "+fmt(Math.ceil(m.q*n*(m.fixed?1:1-rrr)))));
-  if(st.journal)cards.push(card(je.id,buyN+"x",`Buy ${buyN}x Empty ${jn}${buyN===1?"":"s"}`,`Filled: ${books.toFixed(2)}`));
+  if(st.journal&&g.journal)cards.push(card(je.id,buyN+"x",`Buy ${buyN}x Empty ${jn}${buyN===1?"":"s"}`,`Filled: ${books.toFixed(2)}`));
   $("shop").innerHTML=`<p style="margin-top:10px"><b>Total Materials Needed for ${n} crafts</b></p><small>Large number: initial amount to buy. Net consumed: after ${(rrr*100).toFixed(2)}% return.</small><div class="cards">${cards.join("")}</div>`
-    +(st.journal?row(["Empty Journals to Buy",`<b>${buyN}</b>`])+row(["Full journals to sell",sold])+(cur.jt!==st.tier?"<p style='color:#facc15'>⚠️ Crafting journals fill only from items of their own tier. Pick “Same as Item”.</p>":""):"")
+    +(st.journal&&!g.journal?"<p>No laborer journal is filled by this craft.</p>":"")
+    +(st.journal&&g.journal?row(["Empty Journals to Buy",`<b>${buyN}</b>`])+row(["Full journals to sell",sold])+(cur.jt!==st.tier?"<p style='color:#facc15'>⚠️ Crafting journals fill only from items of their own tier. Pick “Same as Item”.</p>":""):"")
     +(st.focus?row([`<b>Total Focus (est.)</b>`,`<b>${focusTotal}</b>`]):"");
 $("lines").innerHTML=[["Total Material + Buy Cost"+(st.journal?" (incl. empty journals)":""),fmt(cost),"red"],["Resource Return Value (RRR Refund)","+"+fmt(refund),"green"],["Total Station Usage Fees","−"+fmt(station),"red"],["Market Tax","−"+fmt(tax),"red"],["Setup Fee","−"+fmt(setup),"red"],...(st.journal?[["Filled Journals Value (before tax)",fmt(full)]]:[]),["Net Sales Revenue (After Tax/Cut)",fmt(sales)]].map(row).join("");
   const color=net>=0?"var(--green)":"var(--red)";
   $("result").style.borderColor=$("net").style.color=color;
   $("rlabel").textContent="NET PROFIT";$("net").textContent=fmt(net)+" silver";
-  $("meta").textContent=`Margin ${margin.toFixed(1)}% | ${fmt(net/n)} silver/unit`;
+  $("meta").textContent=`Margin ${margin.toFixed(1)}% | ${fmt(net/(n*made))} silver/unit`;
   $("copy").dataset.text=fmt(net);
   $("warn").innerHTML=synced?rowsNow().filter(r=>!val(r)).map(r=>`⚠️ Missing price for ${r.k==="je"||r.k==="jf"?r.n+" ("+jn+")":r.n} — enter manually or switch city`).join("<br>"):"";
 }
@@ -433,7 +455,7 @@ document.addEventListener("DOMContentLoaded",scheduleSync);
 </script>
 <script src="itemdb.js"></script>
 <script>
-// Extra categories. Recipes come from the game data dump (ao-bin-dumps items.json), cached for 7 days.
+// Food, potions, mounts and fishing rods join the same calculator. Recipes: game data dump, cached 7 days.
 (() => {
 const URLS = ['https://raw.githubusercontent.com/ao-data/ao-bin-dumps/master/items.json', 'https://cdn.jsdelivr.net/gh/ao-data/ao-bin-dumps@master/items.json'];
 const EXTRA = ['Food','Potions','Mounts','Tools'], arr = v => v ? [].concat(v) : [];
@@ -458,76 +480,37 @@ async function recipes() {
   if (saved) return saved.list;
   throw new Error('no recipes');
 }
-let list = null, names = null, pick = null, prices = {}, seq = 0;
-const nm = id => { const g = names?.find(x => x.names[id]); return g ? ItemDB.nameOf(g, id) : id.replace(/^T\d_/, '').replace(/_/g, ' '); };
-const group = r => { const b = r.base.replace(/^T\d_/, '');
-  if (b.startsWith('MEAL_')) return ['Food', b.split('_')[1][0] + b.split('_')[1].slice(1).toLowerCase() + 's'];
-  if (b.startsWith('POTION_')) return ['Potions', nm(r.base).replace(/^(Minor|Major) /, '')];
-  if (b.startsWith('MOUNT_')) return ['Mounts', /ARMORED_HORSE/.test(b) ? 'Armored Horses' : /HORSE/.test(b) ? 'Riding Horses' : /_OX/.test(b) ? 'Transport Oxen' : 'Faction & Rare'];
-  return ['Tools', /FISHING/.test(b) ? 'Fishing Rods' : 'Demolition Hammers']; };
-const panel = document.createElement('div'); panel.id = 'xtra'; panel.style.display = 'none';
-const wrap = document.querySelector('#page .wrap'), cols = wrap.querySelector('.cols');
-cols.before(panel);
-const $x = id => document.getElementById(id), v = id => +$x(id).value || 0;
-panel.innerHTML = `<style>#xtra section{margin-bottom:12px}#xtra .row{align-items:center}#xtra input,#xtra select{width:130px}</style>
-  <section><button type="button" id="xmenu">☰ Category menu</button><h2 id="xname" style="margin-top:10px"></h2>
-  <div class="row"><span>Quantity (crafts)</span><input id="xqty" type="number" value="10" min="1"></div>
-  <div class="row"><span>Buy and sell city</span><select id="xcity"><option>Caerleon</option><option>Bridgewatch</option><option>Fort Sterling</option><option>Lymhurst</option><option>Martlock</option><option>Thetford</option><option>Brecilien</option></select></div>
-  <div class="row"><span>City specialty bonus (+15%)</span><select id="xbonus"><option value="0">No</option><option value="1">Yes</option></select></div>
-  <div class="row"><span>Use Focus</span><select id="xfocus"><option value="0">No</option><option value="1">Yes</option></select></div>
-  <div class="row"><span>Focus per craft (base, before spec)</span><input id="xfp" type="number"></div>
-  <div class="row"><span>Premium</span><select id="xprem"><option value="1">Yes (4% tax)</option><option value="0">No (8% tax)</option></select></div>
-  <div class="row"><span>Station fee per craft</span><input id="xfee" type="number" value="0"></div></section>
-  <section id="xmats"></section><section id="xjournal"><h2>Toolmaker journals</h2><div class="row"><span>Full journals filled (your estimate)</span><input id="xjn" type="number" value="0"></div><div class="row"><span>Empty journal price</span><input id="xje" type="number" value="0"></div><div class="row"><span>Full journal price</span><input id="xjf" type="number" value="0"></div></section><section id="xout"></section>`;
-function calc() {
-  if (!pick) return;
-  const n = v('xqty'), rrr = 1 - 1 / (1.18 + ($x('xbonus').value === '1' ? .15 : 0) + ($x('xfocus').value === '1' ? .59 : 0));
-  let cost = 0, refund = 0;
-  pick.res.forEach((m, i) => { const c = m.q * n * (+$x('xm' + i).value || 0); cost += c; if (m.back) refund += c * rrr; });
-  const units = n * pick.out, sales = units * v('xsell'), tax = sales * (($x('xprem').value === '1' ? .04 : .08) + .025), fees = n * (v('xfee') + pick.silver);
-  const tool = group(pick)[0] === 'Tools', journal = tool ? v('xjn') * (v('xjf') * (1 - ($x('xprem').value === '1' ? .04 : .08) - .025) - v('xje')) : 0;
-  $x('xjournal').style.display = tool ? '' : 'none';
-  const net = sales - tax - cost + refund - fees + journal;
-  const row = (a, b) => `<div class="row"><span>${a}</span><span>${fmt(b)}</span></div>`;
-  $x('xout').innerHTML = row('Items produced', units) + row('Ingredient cost', cost) + row(`Resource return (${(rrr * 100).toFixed(2)}%)`, refund) + row('Station and crafting fees', fees) + row('Sales', sales) + row('Market tax and setup fee', tax) + (tool ? row('Journal profit', journal) : '') + ($x('xfocus').value === '1' ? row('Total Focus (before spec)', n * v('xfp')) : '') + `<h2 style="margin-top:8px">NET PROFIT: ${fmt(net)} Silver</h2>`;
+const CITY = { Food: 'Caerleon', Potions: 'Brecilien', Mounts: '', Tools: 'Caerleon' };
+let job;
+function ensure() {
+  return job ||= Promise.all([recipes(), ItemDB.load().catch(() => [])]).then(([list, names]) => {
+    const nm = id => { const g = names.find(x => x.names[id]); return g ? ItemDB.nameOf(g, id) : id.replace(/^T\d_|@\d$/g, '').replace(/_/g, ' '); };
+    list.forEach(r => {
+      const b = r.base.replace(/^T\d_/, ''), tier = +r.base[1];
+      let cat, sub;
+      if (b.startsWith('MEAL_')) { const w = b.split('_')[1]; cat = 'Food'; sub = w[0] + w.slice(1).toLowerCase() + 's'; }
+      else if (b.startsWith('POTION_')) { cat = 'Potions'; sub = nm(r.base).replace(/^(Minor|Major) /, ''); }
+      else if (b.startsWith('MOUNT_')) { cat = 'Mounts'; sub = /ARMORED_HORSE/.test(b) ? 'Armored Horses' : /HORSE/.test(b) ? 'Riding Horses' : /_OX/.test(b) ? 'Transport Oxen' : 'Faction & Rare'; }
+      else { cat = 'Tools'; sub = /FISHING/.test(b) ? 'Fishing Rods' : 'Demolition Hammers'; }
+      data[cat] ||= {};
+      const g = data[cat][sub] ||= { city: CITY[cat], journal: cat === 'Tools' ? 'TOOLMAKER' : null, items: [] };
+      let item = g.items.find(x => x.id === b);
+      if (!item) g.items.push(item = { n: nm(r.base).replace(/^(Beginner|Novice|Journeyman|Adept|Expert|Master|Grandmaster|Elder)'s /, ''), id: b, r: [], x: {}, a: false, focus100: 0, nutrition: 0, baseFame: 0 });
+      item.x[`${tier}.${r.ench}`] = { ...r, res: r.res.map(m => ({ ...m, n: nm(m.id) })) };
+    });
+    const keep = $("cat").value; fill($("cat"), Object.keys(data)); $("cat").value = keep;
+  }).catch(e => { job = null; throw e; });
 }
-async function sync() {
-  const mine = ++seq, city = $x('xcity').value, ids = [pick.id, ...pick.res.map(m => m.id)];
-  try {
-    const rows = await Vault.api(`prices/${ids.map(encodeURIComponent).join(',')}.json?locations=${encodeURIComponent(city)}&qualities=1`);
-    if (mine !== seq) return;
-    const get = id => rows.find(r => r.item_id === id)?.sell_price_min || 0;
-    pick.res.forEach((m, i) => $x('xm' + i).value = get(m.id)); $x('xsell').value = get(pick.id); calc();
-  } catch (e) {}
-}
-function select(r) {
-  pick = r; closePops(); cols.style.display = 'none'; panel.style.display = '';
-  $x('xname').textContent = `T${r.base[1]}.${r.ench} ${nm(r.base)}`; $x('xfp').value = r.focus;
-  $x('xmats').innerHTML = '<h2>Ingredients and unit prices</h2>' + r.res.map((m, i) => `<div class="row"><span><img width="32" height="32" src="https://render.albiononline.com/v1/item/${m.id}.png" alt=""> ${m.q}× ${nm(m.id)}${m.back ? '' : ' (no return)'}</span><input id="xm${i}" type="number" value="0"></div>`).join('') + '<div class="row"><span>Selling price each</span><input id="xsell" type="number" value="0"></div>';
-  calc(); sync();
-}
-panel.addEventListener('input', calc);
-panel.addEventListener('change', e => { if (e.target.id === 'xcity') sync(); });
-$x('xmenu').onclick = e => { e.stopPropagation(); panel.style.display = 'none'; cols.style.display = ''; pick = null; scrollTo(0, 0); openMenu(); };
-document.addEventListener('vault:server', () => { if (pick) sync(); });
-// add the four categories to the existing menu
-const equipment = choose;
-choose = (...a) => { pick = null; panel.style.display = 'none'; cols.style.display = ''; equipment(...a); };
-const baseMenu = menu; let xc = null, xs = null;
-menu = () => {
-  const extraNow = EXTRA.includes(mc);
-  if (extraNow) { xc = mc; mc = Object.keys(data)[0]; ms = Object.keys(data[mc])[0]; } else xc = null;
-  baseMenu();
-  EXTRA.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.textContent = c + ' ›'; b.className = c === xc ? 'sel' : ''; b.onclick = e => { e.stopPropagation(); mc = c; xs = null; menu(); }; $x('m0').appendChild(b); });
-  if (!xc) return;
-  $x('m0').querySelectorAll('button').forEach(b => { if (!b.textContent.startsWith(xc)) b.classList.remove('sel'); });
-  mc = xc; $x('m1').innerHTML = ''; $x('m2').innerHTML = list ? '' : '<p style="padding:8px">Loading recipes (large on first visit)…</p>';
-  if (!list) { Promise.all([recipes(), ItemDB.load().catch(() => null)]).then(([r, n]) => { list = r; names = n; if (EXTRA.includes(mc)) menu(); }).catch(() => $x('m2').innerHTML = '<p style="padding:8px">⚠️ Recipes could not be downloaded.</p>'); return; }
-  const mine = list.filter(r => group(r)[0] === xc), subs = [...new Set(mine.map(r => group(r)[1]))];
-  if (!subs.includes(xs)) xs = subs[0];
-  subs.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s + ' ›'; b.className = s === xs ? 'sel' : ''; b.onclick = e => { e.stopPropagation(); xs = s; menu(); }; $x('m1').appendChild(b); });
-  mine.filter(r => group(r)[1] === xs).forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<img src="https://render.albiononline.com/v1/item/${r.id}.png" alt="" loading="lazy">T${r.base[1]}.${r.ench} ${nm(r.base)}`; b.onclick = e => { e.stopPropagation(); select(r); }; $x('m2').appendChild(b); });
+const plainOpen = openMenu;
+openMenu = () => {
+  plainOpen();
+  if (data.Food) return;
+  const note = document.createElement('button'); note.type = 'button'; note.textContent = 'Loading Food, Potions, Mounts, Tools…'; $('m0').appendChild(note);
+  ensure().then(() => { if ($('menu').classList.contains('open')) plainOpen(); }).catch(() => { note.textContent = '⚠️ Recipes unavailable'; });
 };
+// a saved choice from one of these categories is restored once the recipes arrive
+let saved; try { saved = JSON.parse(localStorage.getItem(PREFS_KEY)); } catch (e) {}
+if (saved && saved.cat in CITY) ensure().then(() => { applyPrefs(saved); scheduleSync(); }).catch(() => {});
 })();
 </script>
 </body>
